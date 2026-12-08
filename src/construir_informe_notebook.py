@@ -926,7 +926,7 @@ for e, p in zip(df_ord["escenario_cod"], df_ord["periodo_cod"]):
     datos_box.append(vals)
 
 axes[1].axvline(0, color="#c0392b", ls="--", lw=1.2, alpha=0.8, label="Sin cambio (0%)")
-bp = axes[1].boxplot(datos_box, positions=y_pos, vert=False, widths=0.48, patch_artist=True,
+bp = axes[1].boxplot(datos_box, positions=y_pos, orientation="horizontal", widths=0.48, patch_artist=True,
                      showfliers=False, manage_ticks=False,
                      boxprops=dict(facecolor="#d9f0d3", edgecolor="#1b7837", lw=1.2),
                      medianprops=dict(color="#00441b", lw=1.8),
