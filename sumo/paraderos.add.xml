@@ -1,0 +1,6 @@
+<additional>
+    <busStop id="paradero_rambla"  lane="jp_sube_sur_0"     startPos="340" endPos="380" name="Paradero La Rambla (Corredor Rojo)"/>
+    <busStop id="paradero_teatro"  lane="jp_baja_norte_2_0" startPos="60"  endPos="100" name="Paradero Teatro Nacional (Corredor Rojo)"/>
+    <busStop id="paradero_cultura" lane="avi_izq_in_0"      startPos="350" endPos="390" name="Estacion La Cultura"/>
+    <busStop id="paradero_tambo"   lane="avi_der_in_0"      startPos="350" endPos="390" name="Paradero Aviacion / Tambo"/>
+</additional>

@@ -1,0 +1,22 @@
+<configuration>
+    <input>
+        <net-file value="jp_aviacion.net.xml"/>
+        <route-files value="demanda_jueves_manana_s42.rou.xml"/>
+        <additional-files value="adicionales.add.xml"/>
+    </input>
+    <output>
+        <tripinfo-output value="salidas/tripinfo_jueves_manana_s42.xml"/>
+        <tripinfo-output.write-unfinished value="true"/>
+        <summary-output value="salidas/summary_jueves_manana_s42.xml"/>
+    </output>
+    <processing>
+        <device.emissions.probability value="1.0"/>
+    </processing>
+    <time>
+        <begin value="0"/>
+        <end value="10800"/>
+    </time>
+    <random_number>
+        <seed value="42"/>
+    </random_number>
+</configuration>

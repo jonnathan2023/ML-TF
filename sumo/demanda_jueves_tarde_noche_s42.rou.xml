@@ -1,0 +1,498 @@
+<routes>
+    <!-- Tipos de vehículos con parámetros reales y clases de emisión HBEFA3 -->
+    <vType id="auto"         vClass="passenger"  length="4.5"  maxSpeed="13.89" emissionClass="HBEFA3/PC_G_EU4"  color="255,220,0"/>
+    <vType id="camioneta"    vClass="passenger"  length="5.3"  maxSpeed="13.89" emissionClass="HBEFA3/LDV_G_EU4" color="180,180,180"/>
+    <vType id="moto"         vClass="motorcycle" length="2.2"  maxSpeed="15.00" emissionClass="HBEFA3/PC_G_EU3"  color="255,120,0"/>
+    <vType id="corredor"     vClass="bus"        length="12.0" maxSpeed="11.11" emissionClass="HBEFA3/Bus"       color="220,20,20"/>
+    <vType id="bus_aviacion" vClass="bus"        length="10.5" maxSpeed="11.11" emissionClass="HBEFA3/Bus"       color="30,110,220"/>
+    <vType id="camion"       vClass="truck"      length="7.5"  maxSpeed="11.11" emissionClass="HBEFA3/HDV_D_EU4" color="120,80,40"/>
+
+    <!-- Rutas Javier Prado Auxiliar -->
+    <route id="r_jp_sube"          edges="jp_sube_sur jp_sube_norte"/>
+    <route id="r_jp_sube_der"      edges="jp_sube_sur avi_der_out"/>
+    <route id="r_jp_baja"          edges="jp_baja_norte_1 jp_baja_norte_2 jp_baja_sur"/>
+    <route id="r_jp_baja_der"      edges="jp_baja_norte_1 jp_baja_norte_2 avi_izq_out"/>
+
+    <!-- Salida del túnel norte hacia auxiliar JP bajando (solo passenger) -->
+    <route id="r_tunel_norte_baja" edges="salida_tunel_teatro jp_baja_norte_2 jp_baja_sur"/>
+    <route id="r_tunel_norte_avi"  edges="salida_tunel_teatro jp_baja_norte_2 avi_izq_out"/>
+
+    <!-- Rutas Av. Aviación -->
+    <route id="r_avi_hacia_der"    edges="avi_izq_in puente_a_der avi_der_out"/>
+    <route id="r_avi_hacia_izq"    edges="avi_der_in puente_a_izq avi_izq_out"/>
+    <route id="r_avi_izq_a_jp"     edges="avi_izq_in jp_baja_sur"/>
+    <route id="r_avi_der_a_jp"     edges="avi_der_in jp_sube_norte"/>
+    <route id="r_avi_der_a_tunel"  edges="avi_der_in puente_a_izq rampa_hacia_tunel"/>
+
+    <!-- Salida túnel sur BNP -> Aviación Este (solo passenger) -->
+    <route id="r_tunel_bnp_este"   edges="entrada_tunel_bnp rampa_bnp puente_a_der avi_der_out"/>
+
+
+    <!-- Intervalo 17:00 - 17:15 (Jueves / tarde_noche) -->
+    <flow id="jp_baja_cor_i00_1700" type="corredor" route="r_jp_baja" begin="0" end="900" period="exp(0.014444)" departLane="best" departSpeed="max">
+        <stop busStop="paradero_teatro" duration="26"/>
+    </flow>
+    <flow id="jp_baja_auto_i00_1700" type="auto" route="r_jp_baja" begin="0" end="900" period="exp(0.146871)" departLane="best" departSpeed="max"/>
+    <flow id="jp_baja_cam_i00_1700" type="camioneta" route="r_jp_baja" begin="0" end="900" period="exp(0.051970)" departLane="best" departSpeed="max"/>
+    <flow id="jp_baja_giro_i00_1700" type="auto" route="r_jp_baja_der" begin="0" end="900" period="exp(0.027115)" departLane="best" departSpeed="max"/>
+    <flow id="jp_baja_moto_i00_1700" type="moto" route="r_jp_baja" begin="0" end="900" period="exp(0.062222)" departLane="best" departSpeed="max"/>
+    <flow id="jp_baja_trk_i00_1700" type="camion" route="r_jp_baja" begin="0" end="900" period="exp(0.010000)" departLane="best" departSpeed="max"/>
+    <flow id="tun_n_auto_i00_1700" type="auto" route="r_tunel_norte_baja" begin="0" end="900" period="exp(0.029760)" departLane="best" departSpeed="max"/>
+    <flow id="tun_n_cam_i00_1700" type="camioneta" route="r_tunel_norte_baja" begin="0" end="900" period="exp(0.012400)" departLane="best" departSpeed="max"/>
+    <flow id="tun_n_avi_i00_1700" type="auto" route="r_tunel_norte_avi" begin="0" end="900" period="exp(0.007440)" departLane="best" departSpeed="max"/>
+    <flow id="jp_sube_cor_i00_1700" type="corredor" route="r_jp_sube" begin="0" end="900" period="exp(0.015889)" departLane="best" departSpeed="max">
+        <stop busStop="paradero_rambla" duration="26"/>
+    </flow>
+    <flow id="jp_sube_auto_i00_1700" type="auto" route="r_jp_sube" begin="0" end="900" period="exp(0.193991)" departLane="best" departSpeed="max"/>
+    <flow id="jp_sube_cam_i00_1700" type="camioneta" route="r_jp_sube" begin="0" end="900" period="exp(0.072747)" departLane="best" departSpeed="max"/>
+    <flow id="jp_sube_giro_i00_1700" type="auto" route="r_jp_sube_der" begin="0" end="900" period="exp(0.036373)" departLane="best" departSpeed="max"/>
+    <flow id="jp_sube_moto_i00_1700" type="moto" route="r_jp_sube" begin="0" end="900" period="exp(0.068444)" departLane="best" departSpeed="max"/>
+    <flow id="jp_sube_trk_i00_1700" type="camion" route="r_jp_sube" begin="0" end="900" period="exp(0.011000)" departLane="best" departSpeed="max"/>
+    <flow id="avi_izq_bus_i00_1700" type="bus_aviacion" route="r_avi_hacia_der" begin="0" end="900" period="exp(0.053938)" departLane="best" departSpeed="max">
+        <stop busStop="paradero_cultura" duration="26"/>
+    </flow>
+    <flow id="avi_izq_auto_i00_1700" type="auto" route="r_avi_hacia_der" begin="0" end="900" period="exp(0.113269)" departLane="best" departSpeed="max"/>
+    <flow id="avi_izq_cam_i00_1700" type="camioneta" route="r_avi_hacia_der" begin="0" end="900" period="exp(0.043150)" departLane="best" departSpeed="max"/>
+    <flow id="avi_izq_moto_i00_1700" type="moto" route="r_avi_hacia_der" begin="0" end="900" period="exp(0.032363)" departLane="best" departSpeed="max"/>
+    <flow id="avi_izq_jp_i00_1700" type="auto" route="r_avi_izq_a_jp" begin="0" end="900" period="exp(0.026969)" departLane="best" departSpeed="max"/>
+    <flow id="avi_der_bus_i00_1700" type="bus_aviacion" route="r_avi_hacia_izq" begin="0" end="900" period="exp(0.043733)" departLane="best" departSpeed="max">
+        <stop busStop="paradero_tambo" duration="26"/>
+    </flow>
+    <flow id="avi_der_auto_i00_1700" type="auto" route="r_avi_hacia_izq" begin="0" end="900" period="exp(0.091840)" departLane="best" departSpeed="max"/>
+    <flow id="avi_der_cam_i00_1700" type="camioneta" route="r_avi_hacia_izq" begin="0" end="900" period="exp(0.034987)" departLane="best" departSpeed="max"/>
+    <flow id="avi_der_moto_i00_1700" type="moto" route="r_avi_hacia_izq" begin="0" end="900" period="exp(0.026240)" departLane="best" departSpeed="max"/>
+    <flow id="avi_der_jp_i00_1700" type="auto" route="r_avi_der_a_jp" begin="0" end="900" period="exp(0.021867)" departLane="best" departSpeed="max"/>
+    <flow id="avi_der_tun_a_i00_1700" type="auto" route="r_avi_der_a_tunel" begin="0" end="900" period="exp(0.044333)" departLane="best" departSpeed="max"/>
+    <flow id="avi_der_tun_c_i00_1700" type="camioneta" route="r_avi_der_a_tunel" begin="0" end="900" period="exp(0.019000)" departLane="best" departSpeed="max"/>
+    <flow id="bnp_auto_i00_1700" type="auto" route="r_tunel_bnp_este" begin="0" end="900" period="exp(0.044333)" departLane="best" departSpeed="max"/>
+    <flow id="bnp_cam_i00_1700" type="camioneta" route="r_tunel_bnp_este" begin="0" end="900" period="exp(0.019000)" departLane="best" departSpeed="max"/>
+
+    <!-- Intervalo 17:15 - 17:30 (Jueves / tarde_noche) -->
+    <flow id="jp_baja_cor_i01_1715" type="corredor" route="r_jp_baja" begin="900" end="1800" period="exp(0.016667)" departLane="best" departSpeed="max">
+        <stop busStop="paradero_teatro" duration="26"/>
+    </flow>
+    <flow id="jp_baja_auto_i01_1715" type="auto" route="r_jp_baja" begin="900" end="1800" period="exp(0.130881)" departLane="best" departSpeed="max"/>
+    <flow id="jp_baja_cam_i01_1715" type="camioneta" route="r_jp_baja" begin="900" end="1800" period="exp(0.046312)" departLane="best" departSpeed="max"/>
+    <flow id="jp_baja_giro_i01_1715" type="auto" route="r_jp_baja_der" begin="900" end="1800" period="exp(0.024163)" departLane="best" departSpeed="max"/>
+    <flow id="jp_baja_moto_i01_1715" type="moto" route="r_jp_baja" begin="900" end="1800" period="exp(0.070000)" departLane="best" departSpeed="max"/>
+    <flow id="jp_baja_trk_i01_1715" type="camion" route="r_jp_baja" begin="900" end="1800" period="exp(0.007778)" departLane="best" departSpeed="max"/>
+    <flow id="tun_n_auto_i01_1715" type="auto" route="r_tunel_norte_baja" begin="900" end="1800" period="exp(0.026520)" departLane="best" departSpeed="max"/>
+    <flow id="tun_n_cam_i01_1715" type="camioneta" route="r_tunel_norte_baja" begin="900" end="1800" period="exp(0.011050)" departLane="best" departSpeed="max"/>
+    <flow id="tun_n_avi_i01_1715" type="auto" route="r_tunel_norte_avi" begin="900" end="1800" period="exp(0.006630)" departLane="best" departSpeed="max"/>
+    <flow id="jp_sube_cor_i01_1715" type="corredor" route="r_jp_sube" begin="900" end="1800" period="exp(0.018333)" departLane="best" departSpeed="max">
+        <stop busStop="paradero_rambla" duration="26"/>
+    </flow>
+    <flow id="jp_sube_auto_i01_1715" type="auto" route="r_jp_sube" begin="900" end="1800" period="exp(0.172871)" departLane="best" departSpeed="max"/>
+    <flow id="jp_sube_cam_i01_1715" type="camioneta" route="r_jp_sube" begin="900" end="1800" period="exp(0.064827)" departLane="best" departSpeed="max"/>
+    <flow id="jp_sube_giro_i01_1715" type="auto" route="r_jp_sube_der" begin="900" end="1800" period="exp(0.032413)" departLane="best" departSpeed="max"/>
+    <flow id="jp_sube_moto_i01_1715" type="moto" route="r_jp_sube" begin="900" end="1800" period="exp(0.077000)" departLane="best" departSpeed="max"/>
+    <flow id="jp_sube_trk_i01_1715" type="camion" route="r_jp_sube" begin="900" end="1800" period="exp(0.008556)" departLane="best" departSpeed="max"/>
+    <flow id="avi_izq_bus_i01_1715" type="bus_aviacion" route="r_avi_hacia_der" begin="900" end="1800" period="exp(0.050649)" departLane="best" departSpeed="max">
+        <stop busStop="paradero_cultura" duration="26"/>
+    </flow>
+    <flow id="avi_izq_auto_i01_1715" type="auto" route="r_avi_hacia_der" begin="900" end="1800" period="exp(0.106363)" departLane="best" departSpeed="max"/>
+    <flow id="avi_izq_cam_i01_1715" type="camioneta" route="r_avi_hacia_der" begin="900" end="1800" period="exp(0.040519)" departLane="best" departSpeed="max"/>
+    <flow id="avi_izq_moto_i01_1715" type="moto" route="r_avi_hacia_der" begin="900" end="1800" period="exp(0.030389)" departLane="best" departSpeed="max"/>
+    <flow id="avi_izq_jp_i01_1715" type="auto" route="r_avi_izq_a_jp" begin="900" end="1800" period="exp(0.025324)" departLane="best" departSpeed="max"/>
+    <flow id="avi_der_bus_i01_1715" type="bus_aviacion" route="r_avi_hacia_izq" begin="900" end="1800" period="exp(0.041067)" departLane="best" departSpeed="max">
+        <stop busStop="paradero_tambo" duration="26"/>
+    </flow>
+    <flow id="avi_der_auto_i01_1715" type="auto" route="r_avi_hacia_izq" begin="900" end="1800" period="exp(0.086240)" departLane="best" departSpeed="max"/>
+    <flow id="avi_der_cam_i01_1715" type="camioneta" route="r_avi_hacia_izq" begin="900" end="1800" period="exp(0.032853)" departLane="best" departSpeed="max"/>
+    <flow id="avi_der_moto_i01_1715" type="moto" route="r_avi_hacia_izq" begin="900" end="1800" period="exp(0.024640)" departLane="best" departSpeed="max"/>
+    <flow id="avi_der_jp_i01_1715" type="auto" route="r_avi_der_a_jp" begin="900" end="1800" period="exp(0.020533)" departLane="best" departSpeed="max"/>
+    <flow id="avi_der_tun_a_i01_1715" type="auto" route="r_avi_der_a_tunel" begin="900" end="1800" period="exp(0.048222)" departLane="best" departSpeed="max"/>
+    <flow id="avi_der_tun_c_i01_1715" type="camioneta" route="r_avi_der_a_tunel" begin="900" end="1800" period="exp(0.020667)" departLane="best" departSpeed="max"/>
+    <flow id="bnp_auto_i01_1715" type="auto" route="r_tunel_bnp_este" begin="900" end="1800" period="exp(0.048222)" departLane="best" departSpeed="max"/>
+    <flow id="bnp_cam_i01_1715" type="camioneta" route="r_tunel_bnp_este" begin="900" end="1800" period="exp(0.020667)" departLane="best" departSpeed="max"/>
+
+    <!-- Intervalo 17:30 - 17:45 (Jueves / tarde_noche) -->
+    <flow id="jp_baja_cor_i02_1730" type="corredor" route="r_jp_baja" begin="1800" end="2700" period="exp(0.018889)" departLane="best" departSpeed="max">
+        <stop busStop="paradero_teatro" duration="26"/>
+    </flow>
+    <flow id="jp_baja_auto_i02_1730" type="auto" route="r_jp_baja" begin="1800" end="2700" period="exp(0.132066)" departLane="best" departSpeed="max"/>
+    <flow id="jp_baja_cam_i02_1730" type="camioneta" route="r_jp_baja" begin="1800" end="2700" period="exp(0.046731)" departLane="best" departSpeed="max"/>
+    <flow id="jp_baja_giro_i02_1730" type="auto" route="r_jp_baja_der" begin="1800" end="2700" period="exp(0.024381)" departLane="best" departSpeed="max"/>
+    <flow id="jp_baja_moto_i02_1730" type="moto" route="r_jp_baja" begin="1800" end="2700" period="exp(0.047778)" departLane="best" departSpeed="max"/>
+    <flow id="jp_baja_trk_i02_1730" type="camion" route="r_jp_baja" begin="1800" end="2700" period="exp(0.004444)" departLane="best" departSpeed="max"/>
+    <flow id="tun_n_auto_i02_1730" type="auto" route="r_tunel_norte_baja" begin="1800" end="2700" period="exp(0.026760)" departLane="best" departSpeed="max"/>
+    <flow id="tun_n_cam_i02_1730" type="camioneta" route="r_tunel_norte_baja" begin="1800" end="2700" period="exp(0.011150)" departLane="best" departSpeed="max"/>
+    <flow id="tun_n_avi_i02_1730" type="auto" route="r_tunel_norte_avi" begin="1800" end="2700" period="exp(0.006690)" departLane="best" departSpeed="max"/>
+    <flow id="jp_sube_cor_i02_1730" type="corredor" route="r_jp_sube" begin="1800" end="2700" period="exp(0.020778)" departLane="best" departSpeed="max">
+        <stop busStop="paradero_rambla" duration="26"/>
+    </flow>
+    <flow id="jp_sube_auto_i02_1730" type="auto" route="r_jp_sube" begin="1800" end="2700" period="exp(0.174436)" departLane="best" departSpeed="max"/>
+    <flow id="jp_sube_cam_i02_1730" type="camioneta" route="r_jp_sube" begin="1800" end="2700" period="exp(0.065413)" departLane="best" departSpeed="max"/>
+    <flow id="jp_sube_giro_i02_1730" type="auto" route="r_jp_sube_der" begin="1800" end="2700" period="exp(0.032707)" departLane="best" departSpeed="max"/>
+    <flow id="jp_sube_moto_i02_1730" type="moto" route="r_jp_sube" begin="1800" end="2700" period="exp(0.052556)" departLane="best" departSpeed="max"/>
+    <flow id="jp_sube_trk_i02_1730" type="camion" route="r_jp_sube" begin="1800" end="2700" period="exp(0.004889)" departLane="best" departSpeed="max"/>
+    <flow id="avi_izq_bus_i02_1730" type="bus_aviacion" route="r_avi_hacia_der" begin="1800" end="2700" period="exp(0.048018)" departLane="best" departSpeed="max">
+        <stop busStop="paradero_cultura" duration="26"/>
+    </flow>
+    <flow id="avi_izq_auto_i02_1730" type="auto" route="r_avi_hacia_der" begin="1800" end="2700" period="exp(0.100837)" departLane="best" departSpeed="max"/>
+    <flow id="avi_izq_cam_i02_1730" type="camioneta" route="r_avi_hacia_der" begin="1800" end="2700" period="exp(0.038414)" departLane="best" departSpeed="max"/>
+    <flow id="avi_izq_moto_i02_1730" type="moto" route="r_avi_hacia_der" begin="1800" end="2700" period="exp(0.028811)" departLane="best" departSpeed="max"/>
+    <flow id="avi_izq_jp_i02_1730" type="auto" route="r_avi_izq_a_jp" begin="1800" end="2700" period="exp(0.024009)" departLane="best" departSpeed="max"/>
+    <flow id="avi_der_bus_i02_1730" type="bus_aviacion" route="r_avi_hacia_izq" begin="1800" end="2700" period="exp(0.038933)" departLane="best" departSpeed="max">
+        <stop busStop="paradero_tambo" duration="26"/>
+    </flow>
+    <flow id="avi_der_auto_i02_1730" type="auto" route="r_avi_hacia_izq" begin="1800" end="2700" period="exp(0.081760)" departLane="best" departSpeed="max"/>
+    <flow id="avi_der_cam_i02_1730" type="camioneta" route="r_avi_hacia_izq" begin="1800" end="2700" period="exp(0.031147)" departLane="best" departSpeed="max"/>
+    <flow id="avi_der_moto_i02_1730" type="moto" route="r_avi_hacia_izq" begin="1800" end="2700" period="exp(0.023360)" departLane="best" departSpeed="max"/>
+    <flow id="avi_der_jp_i02_1730" type="auto" route="r_avi_der_a_jp" begin="1800" end="2700" period="exp(0.019467)" departLane="best" departSpeed="max"/>
+    <flow id="avi_der_tun_a_i02_1730" type="auto" route="r_avi_der_a_tunel" begin="1800" end="2700" period="exp(0.028389)" departLane="best" departSpeed="max"/>
+    <flow id="avi_der_tun_c_i02_1730" type="camioneta" route="r_avi_der_a_tunel" begin="1800" end="2700" period="exp(0.012167)" departLane="best" departSpeed="max"/>
+    <flow id="bnp_auto_i02_1730" type="auto" route="r_tunel_bnp_este" begin="1800" end="2700" period="exp(0.028389)" departLane="best" departSpeed="max"/>
+    <flow id="bnp_cam_i02_1730" type="camioneta" route="r_tunel_bnp_este" begin="1800" end="2700" period="exp(0.012167)" departLane="best" departSpeed="max"/>
+
+    <!-- Intervalo 17:45 - 18:00 (Jueves / tarde_noche) -->
+    <flow id="jp_baja_cor_i03_1745" type="corredor" route="r_jp_baja" begin="2700" end="3600" period="exp(0.015556)" departLane="best" departSpeed="max">
+        <stop busStop="paradero_teatro" duration="26"/>
+    </flow>
+    <flow id="jp_baja_auto_i03_1745" type="auto" route="r_jp_baja" begin="2700" end="3600" period="exp(0.142726)" departLane="best" departSpeed="max"/>
+    <flow id="jp_baja_cam_i03_1745" type="camioneta" route="r_jp_baja" begin="2700" end="3600" period="exp(0.050503)" departLane="best" departSpeed="max"/>
+    <flow id="jp_baja_giro_i03_1745" type="auto" route="r_jp_baja_der" begin="2700" end="3600" period="exp(0.026349)" departLane="best" departSpeed="max"/>
+    <flow id="jp_baja_moto_i03_1745" type="moto" route="r_jp_baja" begin="2700" end="3600" period="exp(0.046667)" departLane="best" departSpeed="max"/>
+    <flow id="jp_baja_trk_i03_1745" type="camion" route="r_jp_baja" begin="2700" end="3600" period="exp(0.007778)" departLane="best" departSpeed="max"/>
+    <flow id="tun_n_auto_i03_1745" type="auto" route="r_tunel_norte_baja" begin="2700" end="3600" period="exp(0.028920)" departLane="best" departSpeed="max"/>
+    <flow id="tun_n_cam_i03_1745" type="camioneta" route="r_tunel_norte_baja" begin="2700" end="3600" period="exp(0.012050)" departLane="best" departSpeed="max"/>
+    <flow id="tun_n_avi_i03_1745" type="auto" route="r_tunel_norte_avi" begin="2700" end="3600" period="exp(0.007230)" departLane="best" departSpeed="max"/>
+    <flow id="jp_sube_cor_i03_1745" type="corredor" route="r_jp_sube" begin="2700" end="3600" period="exp(0.017111)" departLane="best" departSpeed="max">
+        <stop busStop="paradero_rambla" duration="26"/>
+    </flow>
+    <flow id="jp_sube_auto_i03_1745" type="auto" route="r_jp_sube" begin="2700" end="3600" period="exp(0.188516)" departLane="best" departSpeed="max"/>
+    <flow id="jp_sube_cam_i03_1745" type="camioneta" route="r_jp_sube" begin="2700" end="3600" period="exp(0.070693)" departLane="best" departSpeed="max"/>
+    <flow id="jp_sube_giro_i03_1745" type="auto" route="r_jp_sube_der" begin="2700" end="3600" period="exp(0.035347)" departLane="best" departSpeed="max"/>
+    <flow id="jp_sube_moto_i03_1745" type="moto" route="r_jp_sube" begin="2700" end="3600" period="exp(0.051333)" departLane="best" departSpeed="max"/>
+    <flow id="jp_sube_trk_i03_1745" type="camion" route="r_jp_sube" begin="2700" end="3600" period="exp(0.008556)" departLane="best" departSpeed="max"/>
+    <flow id="avi_izq_bus_i03_1745" type="bus_aviacion" route="r_avi_hacia_der" begin="2700" end="3600" period="exp(0.050320)" departLane="best" departSpeed="max">
+        <stop busStop="paradero_cultura" duration="26"/>
+    </flow>
+    <flow id="avi_izq_auto_i03_1745" type="auto" route="r_avi_hacia_der" begin="2700" end="3600" period="exp(0.105672)" departLane="best" departSpeed="max"/>
+    <flow id="avi_izq_cam_i03_1745" type="camioneta" route="r_avi_hacia_der" begin="2700" end="3600" period="exp(0.040256)" departLane="best" departSpeed="max"/>
+    <flow id="avi_izq_moto_i03_1745" type="moto" route="r_avi_hacia_der" begin="2700" end="3600" period="exp(0.030192)" departLane="best" departSpeed="max"/>
+    <flow id="avi_izq_jp_i03_1745" type="auto" route="r_avi_izq_a_jp" begin="2700" end="3600" period="exp(0.025160)" departLane="best" departSpeed="max"/>
+    <flow id="avi_der_bus_i03_1745" type="bus_aviacion" route="r_avi_hacia_izq" begin="2700" end="3600" period="exp(0.040800)" departLane="best" departSpeed="max">
+        <stop busStop="paradero_tambo" duration="26"/>
+    </flow>
+    <flow id="avi_der_auto_i03_1745" type="auto" route="r_avi_hacia_izq" begin="2700" end="3600" period="exp(0.085680)" departLane="best" departSpeed="max"/>
+    <flow id="avi_der_cam_i03_1745" type="camioneta" route="r_avi_hacia_izq" begin="2700" end="3600" period="exp(0.032640)" departLane="best" departSpeed="max"/>
+    <flow id="avi_der_moto_i03_1745" type="moto" route="r_avi_hacia_izq" begin="2700" end="3600" period="exp(0.024480)" departLane="best" departSpeed="max"/>
+    <flow id="avi_der_jp_i03_1745" type="auto" route="r_avi_der_a_jp" begin="2700" end="3600" period="exp(0.020400)" departLane="best" departSpeed="max"/>
+    <flow id="avi_der_tun_a_i03_1745" type="auto" route="r_avi_der_a_tunel" begin="2700" end="3600" period="exp(0.027222)" departLane="best" departSpeed="max"/>
+    <flow id="avi_der_tun_c_i03_1745" type="camioneta" route="r_avi_der_a_tunel" begin="2700" end="3600" period="exp(0.011667)" departLane="best" departSpeed="max"/>
+    <flow id="bnp_auto_i03_1745" type="auto" route="r_tunel_bnp_este" begin="2700" end="3600" period="exp(0.027222)" departLane="best" departSpeed="max"/>
+    <flow id="bnp_cam_i03_1745" type="camioneta" route="r_tunel_bnp_este" begin="2700" end="3600" period="exp(0.011667)" departLane="best" departSpeed="max"/>
+
+    <!-- Intervalo 18:00 - 18:15 (Jueves / tarde_noche) -->
+    <flow id="jp_baja_cor_i04_1800" type="corredor" route="r_jp_baja" begin="3600" end="4500" period="exp(0.018889)" departLane="best" departSpeed="max">
+        <stop busStop="paradero_teatro" duration="26"/>
+    </flow>
+    <flow id="jp_baja_auto_i04_1800" type="auto" route="r_jp_baja" begin="3600" end="4500" period="exp(0.133250)" departLane="best" departSpeed="max"/>
+    <flow id="jp_baja_cam_i04_1800" type="camioneta" route="r_jp_baja" begin="3600" end="4500" period="exp(0.047150)" departLane="best" departSpeed="max"/>
+    <flow id="jp_baja_giro_i04_1800" type="auto" route="r_jp_baja_der" begin="3600" end="4500" period="exp(0.024600)" departLane="best" departSpeed="max"/>
+    <flow id="jp_baja_moto_i04_1800" type="moto" route="r_jp_baja" begin="3600" end="4500" period="exp(0.064444)" departLane="best" departSpeed="max"/>
+    <flow id="jp_baja_trk_i04_1800" type="camion" route="r_jp_baja" begin="3600" end="4500" period="exp(0.004444)" departLane="best" departSpeed="max"/>
+    <flow id="tun_n_auto_i04_1800" type="auto" route="r_tunel_norte_baja" begin="3600" end="4500" period="exp(0.027000)" departLane="best" departSpeed="max"/>
+    <flow id="tun_n_cam_i04_1800" type="camioneta" route="r_tunel_norte_baja" begin="3600" end="4500" period="exp(0.011250)" departLane="best" departSpeed="max"/>
+    <flow id="tun_n_avi_i04_1800" type="auto" route="r_tunel_norte_avi" begin="3600" end="4500" period="exp(0.006750)" departLane="best" departSpeed="max"/>
+    <flow id="jp_sube_cor_i04_1800" type="corredor" route="r_jp_sube" begin="3600" end="4500" period="exp(0.020778)" departLane="best" departSpeed="max">
+        <stop busStop="paradero_rambla" duration="26"/>
+    </flow>
+    <flow id="jp_sube_auto_i04_1800" type="auto" route="r_jp_sube" begin="3600" end="4500" period="exp(0.176000)" departLane="best" departSpeed="max"/>
+    <flow id="jp_sube_cam_i04_1800" type="camioneta" route="r_jp_sube" begin="3600" end="4500" period="exp(0.066000)" departLane="best" departSpeed="max"/>
+    <flow id="jp_sube_giro_i04_1800" type="auto" route="r_jp_sube_der" begin="3600" end="4500" period="exp(0.033000)" departLane="best" departSpeed="max"/>
+    <flow id="jp_sube_moto_i04_1800" type="moto" route="r_jp_sube" begin="3600" end="4500" period="exp(0.070889)" departLane="best" departSpeed="max"/>
+    <flow id="jp_sube_trk_i04_1800" type="camion" route="r_jp_sube" begin="3600" end="4500" period="exp(0.004889)" departLane="best" departSpeed="max"/>
+    <flow id="avi_izq_bus_i04_1800" type="bus_aviacion" route="r_avi_hacia_der" begin="3600" end="4500" period="exp(0.050484)" departLane="best" departSpeed="max">
+        <stop busStop="paradero_cultura" duration="26"/>
+    </flow>
+    <flow id="avi_izq_auto_i04_1800" type="auto" route="r_avi_hacia_der" begin="3600" end="4500" period="exp(0.106017)" departLane="best" departSpeed="max"/>
+    <flow id="avi_izq_cam_i04_1800" type="camioneta" route="r_avi_hacia_der" begin="3600" end="4500" period="exp(0.040388)" departLane="best" departSpeed="max"/>
+    <flow id="avi_izq_moto_i04_1800" type="moto" route="r_avi_hacia_der" begin="3600" end="4500" period="exp(0.030291)" departLane="best" departSpeed="max"/>
+    <flow id="avi_izq_jp_i04_1800" type="auto" route="r_avi_izq_a_jp" begin="3600" end="4500" period="exp(0.025242)" departLane="best" departSpeed="max"/>
+    <flow id="avi_der_bus_i04_1800" type="bus_aviacion" route="r_avi_hacia_izq" begin="3600" end="4500" period="exp(0.040933)" departLane="best" departSpeed="max">
+        <stop busStop="paradero_tambo" duration="26"/>
+    </flow>
+    <flow id="avi_der_auto_i04_1800" type="auto" route="r_avi_hacia_izq" begin="3600" end="4500" period="exp(0.085960)" departLane="best" departSpeed="max"/>
+    <flow id="avi_der_cam_i04_1800" type="camioneta" route="r_avi_hacia_izq" begin="3600" end="4500" period="exp(0.032747)" departLane="best" departSpeed="max"/>
+    <flow id="avi_der_moto_i04_1800" type="moto" route="r_avi_hacia_izq" begin="3600" end="4500" period="exp(0.024560)" departLane="best" departSpeed="max"/>
+    <flow id="avi_der_jp_i04_1800" type="auto" route="r_avi_der_a_jp" begin="3600" end="4500" period="exp(0.020467)" departLane="best" departSpeed="max"/>
+    <flow id="avi_der_tun_a_i04_1800" type="auto" route="r_avi_der_a_tunel" begin="3600" end="4500" period="exp(0.033056)" departLane="best" departSpeed="max"/>
+    <flow id="avi_der_tun_c_i04_1800" type="camioneta" route="r_avi_der_a_tunel" begin="3600" end="4500" period="exp(0.014167)" departLane="best" departSpeed="max"/>
+    <flow id="bnp_auto_i04_1800" type="auto" route="r_tunel_bnp_este" begin="3600" end="4500" period="exp(0.033056)" departLane="best" departSpeed="max"/>
+    <flow id="bnp_cam_i04_1800" type="camioneta" route="r_tunel_bnp_este" begin="3600" end="4500" period="exp(0.014167)" departLane="best" departSpeed="max"/>
+
+    <!-- Intervalo 18:15 - 18:30 (Jueves / tarde_noche) -->
+    <flow id="jp_baja_cor_i05_1815" type="corredor" route="r_jp_baja" begin="4500" end="5400" period="exp(0.017778)" departLane="best" departSpeed="max">
+        <stop busStop="paradero_teatro" duration="26"/>
+    </flow>
+    <flow id="jp_baja_auto_i05_1815" type="auto" route="r_jp_baja" begin="4500" end="5400" period="exp(0.161677)" departLane="best" departSpeed="max"/>
+    <flow id="jp_baja_cam_i05_1815" type="camioneta" route="r_jp_baja" begin="4500" end="5400" period="exp(0.057209)" departLane="best" departSpeed="max"/>
+    <flow id="jp_baja_giro_i05_1815" type="auto" route="r_jp_baja_der" begin="4500" end="5400" period="exp(0.029848)" departLane="best" departSpeed="max"/>
+    <flow id="jp_baja_moto_i05_1815" type="moto" route="r_jp_baja" begin="4500" end="5400" period="exp(0.046667)" departLane="best" departSpeed="max"/>
+    <flow id="jp_baja_trk_i05_1815" type="camion" route="r_jp_baja" begin="4500" end="5400" period="exp(0.003333)" departLane="best" departSpeed="max"/>
+    <flow id="tun_n_auto_i05_1815" type="auto" route="r_tunel_norte_baja" begin="4500" end="5400" period="exp(0.032760)" departLane="best" departSpeed="max"/>
+    <flow id="tun_n_cam_i05_1815" type="camioneta" route="r_tunel_norte_baja" begin="4500" end="5400" period="exp(0.013650)" departLane="best" departSpeed="max"/>
+    <flow id="tun_n_avi_i05_1815" type="auto" route="r_tunel_norte_avi" begin="4500" end="5400" period="exp(0.008190)" departLane="best" departSpeed="max"/>
+    <flow id="jp_sube_cor_i05_1815" type="corredor" route="r_jp_sube" begin="4500" end="5400" period="exp(0.019556)" departLane="best" departSpeed="max">
+        <stop busStop="paradero_rambla" duration="26"/>
+    </flow>
+    <flow id="jp_sube_auto_i05_1815" type="auto" route="r_jp_sube" begin="4500" end="5400" period="exp(0.213547)" departLane="best" departSpeed="max"/>
+    <flow id="jp_sube_cam_i05_1815" type="camioneta" route="r_jp_sube" begin="4500" end="5400" period="exp(0.080080)" departLane="best" departSpeed="max"/>
+    <flow id="jp_sube_giro_i05_1815" type="auto" route="r_jp_sube_der" begin="4500" end="5400" period="exp(0.040040)" departLane="best" departSpeed="max"/>
+    <flow id="jp_sube_moto_i05_1815" type="moto" route="r_jp_sube" begin="4500" end="5400" period="exp(0.051333)" departLane="best" departSpeed="max"/>
+    <flow id="jp_sube_trk_i05_1815" type="camion" route="r_jp_sube" begin="4500" end="5400" period="exp(0.003667)" departLane="best" departSpeed="max"/>
+    <flow id="avi_izq_bus_i05_1815" type="bus_aviacion" route="r_avi_hacia_der" begin="4500" end="5400" period="exp(0.055253)" departLane="best" departSpeed="max">
+        <stop busStop="paradero_cultura" duration="26"/>
+    </flow>
+    <flow id="avi_izq_auto_i05_1815" type="auto" route="r_avi_hacia_der" begin="4500" end="5400" period="exp(0.116032)" departLane="best" departSpeed="max"/>
+    <flow id="avi_izq_cam_i05_1815" type="camioneta" route="r_avi_hacia_der" begin="4500" end="5400" period="exp(0.044203)" departLane="best" departSpeed="max"/>
+    <flow id="avi_izq_moto_i05_1815" type="moto" route="r_avi_hacia_der" begin="4500" end="5400" period="exp(0.033152)" departLane="best" departSpeed="max"/>
+    <flow id="avi_izq_jp_i05_1815" type="auto" route="r_avi_izq_a_jp" begin="4500" end="5400" period="exp(0.027627)" departLane="best" departSpeed="max"/>
+    <flow id="avi_der_bus_i05_1815" type="bus_aviacion" route="r_avi_hacia_izq" begin="4500" end="5400" period="exp(0.044800)" departLane="best" departSpeed="max">
+        <stop busStop="paradero_tambo" duration="26"/>
+    </flow>
+    <flow id="avi_der_auto_i05_1815" type="auto" route="r_avi_hacia_izq" begin="4500" end="5400" period="exp(0.094080)" departLane="best" departSpeed="max"/>
+    <flow id="avi_der_cam_i05_1815" type="camioneta" route="r_avi_hacia_izq" begin="4500" end="5400" period="exp(0.035840)" departLane="best" departSpeed="max"/>
+    <flow id="avi_der_moto_i05_1815" type="moto" route="r_avi_hacia_izq" begin="4500" end="5400" period="exp(0.026880)" departLane="best" departSpeed="max"/>
+    <flow id="avi_der_jp_i05_1815" type="auto" route="r_avi_der_a_jp" begin="4500" end="5400" period="exp(0.022400)" departLane="best" departSpeed="max"/>
+    <flow id="avi_der_tun_a_i05_1815" type="auto" route="r_avi_der_a_tunel" begin="4500" end="5400" period="exp(0.034611)" departLane="best" departSpeed="max"/>
+    <flow id="avi_der_tun_c_i05_1815" type="camioneta" route="r_avi_der_a_tunel" begin="4500" end="5400" period="exp(0.014833)" departLane="best" departSpeed="max"/>
+    <flow id="bnp_auto_i05_1815" type="auto" route="r_tunel_bnp_este" begin="4500" end="5400" period="exp(0.034611)" departLane="best" departSpeed="max"/>
+    <flow id="bnp_cam_i05_1815" type="camioneta" route="r_tunel_bnp_este" begin="4500" end="5400" period="exp(0.014833)" departLane="best" departSpeed="max"/>
+
+    <!-- Intervalo 18:30 - 18:45 (Jueves / tarde_noche) -->
+    <flow id="jp_baja_cor_i06_1830" type="corredor" route="r_jp_baja" begin="5400" end="6300" period="exp(0.008889)" departLane="best" departSpeed="max">
+        <stop busStop="paradero_teatro" duration="26"/>
+    </flow>
+    <flow id="jp_baja_auto_i06_1830" type="auto" route="r_jp_baja" begin="5400" end="6300" period="exp(0.175890)" departLane="best" departSpeed="max"/>
+    <flow id="jp_baja_cam_i06_1830" type="camioneta" route="r_jp_baja" begin="5400" end="6300" period="exp(0.062238)" departLane="best" departSpeed="max"/>
+    <flow id="jp_baja_giro_i06_1830" type="auto" route="r_jp_baja_der" begin="5400" end="6300" period="exp(0.032472)" departLane="best" departSpeed="max"/>
+    <flow id="jp_baja_moto_i06_1830" type="moto" route="r_jp_baja" begin="5400" end="6300" period="exp(0.054444)" departLane="best" departSpeed="max"/>
+    <flow id="jp_baja_trk_i06_1830" type="camion" route="r_jp_baja" begin="5400" end="6300" period="exp(0.001111)" departLane="best" departSpeed="max"/>
+    <flow id="tun_n_auto_i06_1830" type="auto" route="r_tunel_norte_baja" begin="5400" end="6300" period="exp(0.035640)" departLane="best" departSpeed="max"/>
+    <flow id="tun_n_cam_i06_1830" type="camioneta" route="r_tunel_norte_baja" begin="5400" end="6300" period="exp(0.014850)" departLane="best" departSpeed="max"/>
+    <flow id="tun_n_avi_i06_1830" type="auto" route="r_tunel_norte_avi" begin="5400" end="6300" period="exp(0.008910)" departLane="best" departSpeed="max"/>
+    <flow id="jp_sube_cor_i06_1830" type="corredor" route="r_jp_sube" begin="5400" end="6300" period="exp(0.009778)" departLane="best" departSpeed="max">
+        <stop busStop="paradero_rambla" duration="26"/>
+    </flow>
+    <flow id="jp_sube_auto_i06_1830" type="auto" route="r_jp_sube" begin="5400" end="6300" period="exp(0.232320)" departLane="best" departSpeed="max"/>
+    <flow id="jp_sube_cam_i06_1830" type="camioneta" route="r_jp_sube" begin="5400" end="6300" period="exp(0.087120)" departLane="best" departSpeed="max"/>
+    <flow id="jp_sube_giro_i06_1830" type="auto" route="r_jp_sube_der" begin="5400" end="6300" period="exp(0.043560)" departLane="best" departSpeed="max"/>
+    <flow id="jp_sube_moto_i06_1830" type="moto" route="r_jp_sube" begin="5400" end="6300" period="exp(0.059889)" departLane="best" departSpeed="max"/>
+    <flow id="jp_sube_trk_i06_1830" type="camion" route="r_jp_sube" begin="5400" end="6300" period="exp(0.001222)" departLane="best" departSpeed="max"/>
+    <flow id="avi_izq_bus_i06_1830" type="bus_aviacion" route="r_avi_hacia_der" begin="5400" end="6300" period="exp(0.059036)" departLane="best" departSpeed="max">
+        <stop busStop="paradero_cultura" duration="26"/>
+    </flow>
+    <flow id="avi_izq_auto_i06_1830" type="auto" route="r_avi_hacia_der" begin="5400" end="6300" period="exp(0.123975)" departLane="best" departSpeed="max"/>
+    <flow id="avi_izq_cam_i06_1830" type="camioneta" route="r_avi_hacia_der" begin="5400" end="6300" period="exp(0.047228)" departLane="best" departSpeed="max"/>
+    <flow id="avi_izq_moto_i06_1830" type="moto" route="r_avi_hacia_der" begin="5400" end="6300" period="exp(0.035421)" departLane="best" departSpeed="max"/>
+    <flow id="avi_izq_jp_i06_1830" type="auto" route="r_avi_izq_a_jp" begin="5400" end="6300" period="exp(0.029518)" departLane="best" departSpeed="max"/>
+    <flow id="avi_der_bus_i06_1830" type="bus_aviacion" route="r_avi_hacia_izq" begin="5400" end="6300" period="exp(0.047867)" departLane="best" departSpeed="max">
+        <stop busStop="paradero_tambo" duration="26"/>
+    </flow>
+    <flow id="avi_der_auto_i06_1830" type="auto" route="r_avi_hacia_izq" begin="5400" end="6300" period="exp(0.100520)" departLane="best" departSpeed="max"/>
+    <flow id="avi_der_cam_i06_1830" type="camioneta" route="r_avi_hacia_izq" begin="5400" end="6300" period="exp(0.038293)" departLane="best" departSpeed="max"/>
+    <flow id="avi_der_moto_i06_1830" type="moto" route="r_avi_hacia_izq" begin="5400" end="6300" period="exp(0.028720)" departLane="best" departSpeed="max"/>
+    <flow id="avi_der_jp_i06_1830" type="auto" route="r_avi_der_a_jp" begin="5400" end="6300" period="exp(0.023933)" departLane="best" departSpeed="max"/>
+    <flow id="avi_der_tun_a_i06_1830" type="auto" route="r_avi_der_a_tunel" begin="5400" end="6300" period="exp(0.029944)" departLane="best" departSpeed="max"/>
+    <flow id="avi_der_tun_c_i06_1830" type="camioneta" route="r_avi_der_a_tunel" begin="5400" end="6300" period="exp(0.012833)" departLane="best" departSpeed="max"/>
+    <flow id="bnp_auto_i06_1830" type="auto" route="r_tunel_bnp_este" begin="5400" end="6300" period="exp(0.029944)" departLane="best" departSpeed="max"/>
+    <flow id="bnp_cam_i06_1830" type="camioneta" route="r_tunel_bnp_este" begin="5400" end="6300" period="exp(0.012833)" departLane="best" departSpeed="max"/>
+
+    <!-- Intervalo 18:45 - 19:00 (Jueves / tarde_noche) -->
+    <flow id="jp_baja_cor_i07_1845" type="corredor" route="r_jp_baja" begin="6300" end="7200" period="exp(0.011111)" departLane="best" departSpeed="max">
+        <stop busStop="paradero_teatro" duration="26"/>
+    </flow>
+    <flow id="jp_baja_auto_i07_1845" type="auto" route="r_jp_baja" begin="6300" end="7200" period="exp(0.191288)" departLane="best" departSpeed="max"/>
+    <flow id="jp_baja_cam_i07_1845" type="camioneta" route="r_jp_baja" begin="6300" end="7200" period="exp(0.067686)" departLane="best" departSpeed="max"/>
+    <flow id="jp_baja_giro_i07_1845" type="auto" route="r_jp_baja_der" begin="6300" end="7200" period="exp(0.035315)" departLane="best" departSpeed="max"/>
+    <flow id="jp_baja_moto_i07_1845" type="moto" route="r_jp_baja" begin="6300" end="7200" period="exp(0.038889)" departLane="best" departSpeed="max"/>
+    <flow id="jp_baja_trk_i07_1845" type="camion" route="r_jp_baja" begin="6300" end="7200" period="exp(0.004444)" departLane="best" departSpeed="max"/>
+    <flow id="tun_n_auto_i07_1845" type="auto" route="r_tunel_norte_baja" begin="6300" end="7200" period="exp(0.038760)" departLane="best" departSpeed="max"/>
+    <flow id="tun_n_cam_i07_1845" type="camioneta" route="r_tunel_norte_baja" begin="6300" end="7200" period="exp(0.016150)" departLane="best" departSpeed="max"/>
+    <flow id="tun_n_avi_i07_1845" type="auto" route="r_tunel_norte_avi" begin="6300" end="7200" period="exp(0.009690)" departLane="best" departSpeed="max"/>
+    <flow id="jp_sube_cor_i07_1845" type="corredor" route="r_jp_sube" begin="6300" end="7200" period="exp(0.012222)" departLane="best" departSpeed="max">
+        <stop busStop="paradero_rambla" duration="26"/>
+    </flow>
+    <flow id="jp_sube_auto_i07_1845" type="auto" route="r_jp_sube" begin="6300" end="7200" period="exp(0.252658)" departLane="best" departSpeed="max"/>
+    <flow id="jp_sube_cam_i07_1845" type="camioneta" route="r_jp_sube" begin="6300" end="7200" period="exp(0.094747)" departLane="best" departSpeed="max"/>
+    <flow id="jp_sube_giro_i07_1845" type="auto" route="r_jp_sube_der" begin="6300" end="7200" period="exp(0.047373)" departLane="best" departSpeed="max"/>
+    <flow id="jp_sube_moto_i07_1845" type="moto" route="r_jp_sube" begin="6300" end="7200" period="exp(0.042778)" departLane="best" departSpeed="max"/>
+    <flow id="jp_sube_trk_i07_1845" type="camion" route="r_jp_sube" begin="6300" end="7200" period="exp(0.004889)" departLane="best" departSpeed="max"/>
+    <flow id="avi_izq_bus_i07_1845" type="bus_aviacion" route="r_avi_hacia_der" begin="6300" end="7200" period="exp(0.062489)" departLane="best" departSpeed="max">
+        <stop busStop="paradero_cultura" duration="26"/>
+    </flow>
+    <flow id="avi_izq_auto_i07_1845" type="auto" route="r_avi_hacia_der" begin="6300" end="7200" period="exp(0.131227)" departLane="best" departSpeed="max"/>
+    <flow id="avi_izq_cam_i07_1845" type="camioneta" route="r_avi_hacia_der" begin="6300" end="7200" period="exp(0.049991)" departLane="best" departSpeed="max"/>
+    <flow id="avi_izq_moto_i07_1845" type="moto" route="r_avi_hacia_der" begin="6300" end="7200" period="exp(0.037493)" departLane="best" departSpeed="max"/>
+    <flow id="avi_izq_jp_i07_1845" type="auto" route="r_avi_izq_a_jp" begin="6300" end="7200" period="exp(0.031244)" departLane="best" departSpeed="max"/>
+    <flow id="avi_der_bus_i07_1845" type="bus_aviacion" route="r_avi_hacia_izq" begin="6300" end="7200" period="exp(0.050667)" departLane="best" departSpeed="max">
+        <stop busStop="paradero_tambo" duration="26"/>
+    </flow>
+    <flow id="avi_der_auto_i07_1845" type="auto" route="r_avi_hacia_izq" begin="6300" end="7200" period="exp(0.106400)" departLane="best" departSpeed="max"/>
+    <flow id="avi_der_cam_i07_1845" type="camioneta" route="r_avi_hacia_izq" begin="6300" end="7200" period="exp(0.040533)" departLane="best" departSpeed="max"/>
+    <flow id="avi_der_moto_i07_1845" type="moto" route="r_avi_hacia_izq" begin="6300" end="7200" period="exp(0.030400)" departLane="best" departSpeed="max"/>
+    <flow id="avi_der_jp_i07_1845" type="auto" route="r_avi_der_a_jp" begin="6300" end="7200" period="exp(0.025333)" departLane="best" departSpeed="max"/>
+    <flow id="avi_der_tun_a_i07_1845" type="auto" route="r_avi_der_a_tunel" begin="6300" end="7200" period="exp(0.035778)" departLane="best" departSpeed="max"/>
+    <flow id="avi_der_tun_c_i07_1845" type="camioneta" route="r_avi_der_a_tunel" begin="6300" end="7200" period="exp(0.015333)" departLane="best" departSpeed="max"/>
+    <flow id="bnp_auto_i07_1845" type="auto" route="r_tunel_bnp_este" begin="6300" end="7200" period="exp(0.035778)" departLane="best" departSpeed="max"/>
+    <flow id="bnp_cam_i07_1845" type="camioneta" route="r_tunel_bnp_este" begin="6300" end="7200" period="exp(0.015333)" departLane="best" departSpeed="max"/>
+
+    <!-- Intervalo 19:00 - 19:15 (Jueves / tarde_noche) -->
+    <flow id="jp_baja_cor_i08_1900" type="corredor" route="r_jp_baja" begin="7200" end="8100" period="exp(0.012222)" departLane="best" departSpeed="max">
+        <stop busStop="paradero_teatro" duration="26"/>
+    </flow>
+    <flow id="jp_baja_auto_i08_1900" type="auto" route="r_jp_baja" begin="7200" end="8100" period="exp(0.162269)" departLane="best" departSpeed="max"/>
+    <flow id="jp_baja_cam_i08_1900" type="camioneta" route="r_jp_baja" begin="7200" end="8100" period="exp(0.057418)" departLane="best" departSpeed="max"/>
+    <flow id="jp_baja_giro_i08_1900" type="auto" route="r_jp_baja_der" begin="7200" end="8100" period="exp(0.029957)" departLane="best" departSpeed="max"/>
+    <flow id="jp_baja_moto_i08_1900" type="moto" route="r_jp_baja" begin="7200" end="8100" period="exp(0.043333)" departLane="best" departSpeed="max"/>
+    <flow id="jp_baja_trk_i08_1900" type="camion" route="r_jp_baja" begin="7200" end="8100" period="exp(0.004444)" departLane="best" departSpeed="max"/>
+    <flow id="tun_n_auto_i08_1900" type="auto" route="r_tunel_norte_baja" begin="7200" end="8100" period="exp(0.032880)" departLane="best" departSpeed="max"/>
+    <flow id="tun_n_cam_i08_1900" type="camioneta" route="r_tunel_norte_baja" begin="7200" end="8100" period="exp(0.013700)" departLane="best" departSpeed="max"/>
+    <flow id="tun_n_avi_i08_1900" type="auto" route="r_tunel_norte_avi" begin="7200" end="8100" period="exp(0.008220)" departLane="best" departSpeed="max"/>
+    <flow id="jp_sube_cor_i08_1900" type="corredor" route="r_jp_sube" begin="7200" end="8100" period="exp(0.013444)" departLane="best" departSpeed="max">
+        <stop busStop="paradero_rambla" duration="26"/>
+    </flow>
+    <flow id="jp_sube_auto_i08_1900" type="auto" route="r_jp_sube" begin="7200" end="8100" period="exp(0.214329)" departLane="best" departSpeed="max"/>
+    <flow id="jp_sube_cam_i08_1900" type="camioneta" route="r_jp_sube" begin="7200" end="8100" period="exp(0.080373)" departLane="best" departSpeed="max"/>
+    <flow id="jp_sube_giro_i08_1900" type="auto" route="r_jp_sube_der" begin="7200" end="8100" period="exp(0.040187)" departLane="best" departSpeed="max"/>
+    <flow id="jp_sube_moto_i08_1900" type="moto" route="r_jp_sube" begin="7200" end="8100" period="exp(0.047667)" departLane="best" departSpeed="max"/>
+    <flow id="jp_sube_trk_i08_1900" type="camion" route="r_jp_sube" begin="7200" end="8100" period="exp(0.004889)" departLane="best" departSpeed="max"/>
+    <flow id="avi_izq_bus_i08_1900" type="bus_aviacion" route="r_avi_hacia_der" begin="7200" end="8100" period="exp(0.055253)" departLane="best" departSpeed="max">
+        <stop busStop="paradero_cultura" duration="26"/>
+    </flow>
+    <flow id="avi_izq_auto_i08_1900" type="auto" route="r_avi_hacia_der" begin="7200" end="8100" period="exp(0.116032)" departLane="best" departSpeed="max"/>
+    <flow id="avi_izq_cam_i08_1900" type="camioneta" route="r_avi_hacia_der" begin="7200" end="8100" period="exp(0.044203)" departLane="best" departSpeed="max"/>
+    <flow id="avi_izq_moto_i08_1900" type="moto" route="r_avi_hacia_der" begin="7200" end="8100" period="exp(0.033152)" departLane="best" departSpeed="max"/>
+    <flow id="avi_izq_jp_i08_1900" type="auto" route="r_avi_izq_a_jp" begin="7200" end="8100" period="exp(0.027627)" departLane="best" departSpeed="max"/>
+    <flow id="avi_der_bus_i08_1900" type="bus_aviacion" route="r_avi_hacia_izq" begin="7200" end="8100" period="exp(0.044800)" departLane="best" departSpeed="max">
+        <stop busStop="paradero_tambo" duration="26"/>
+    </flow>
+    <flow id="avi_der_auto_i08_1900" type="auto" route="r_avi_hacia_izq" begin="7200" end="8100" period="exp(0.094080)" departLane="best" departSpeed="max"/>
+    <flow id="avi_der_cam_i08_1900" type="camioneta" route="r_avi_hacia_izq" begin="7200" end="8100" period="exp(0.035840)" departLane="best" departSpeed="max"/>
+    <flow id="avi_der_moto_i08_1900" type="moto" route="r_avi_hacia_izq" begin="7200" end="8100" period="exp(0.026880)" departLane="best" departSpeed="max"/>
+    <flow id="avi_der_jp_i08_1900" type="auto" route="r_avi_der_a_jp" begin="7200" end="8100" period="exp(0.022400)" departLane="best" departSpeed="max"/>
+    <flow id="avi_der_tun_a_i08_1900" type="auto" route="r_avi_der_a_tunel" begin="7200" end="8100" period="exp(0.031111)" departLane="best" departSpeed="max"/>
+    <flow id="avi_der_tun_c_i08_1900" type="camioneta" route="r_avi_der_a_tunel" begin="7200" end="8100" period="exp(0.013333)" departLane="best" departSpeed="max"/>
+    <flow id="bnp_auto_i08_1900" type="auto" route="r_tunel_bnp_este" begin="7200" end="8100" period="exp(0.031111)" departLane="best" departSpeed="max"/>
+    <flow id="bnp_cam_i08_1900" type="camioneta" route="r_tunel_bnp_este" begin="7200" end="8100" period="exp(0.013333)" departLane="best" departSpeed="max"/>
+
+    <!-- Intervalo 19:15 - 19:30 (Jueves / tarde_noche) -->
+    <flow id="jp_baja_cor_i09_1915" type="corredor" route="r_jp_baja" begin="8100" end="9000" period="exp(0.013333)" departLane="best" departSpeed="max">
+        <stop busStop="paradero_teatro" duration="26"/>
+    </flow>
+    <flow id="jp_baja_auto_i09_1915" type="auto" route="r_jp_baja" begin="8100" end="9000" period="exp(0.153386)" departLane="best" departSpeed="max"/>
+    <flow id="jp_baja_cam_i09_1915" type="camioneta" route="r_jp_baja" begin="8100" end="9000" period="exp(0.054275)" departLane="best" departSpeed="max"/>
+    <flow id="jp_baja_giro_i09_1915" type="auto" route="r_jp_baja_der" begin="8100" end="9000" period="exp(0.028317)" departLane="best" departSpeed="max"/>
+    <flow id="jp_baja_moto_i09_1915" type="moto" route="r_jp_baja" begin="8100" end="9000" period="exp(0.030000)" departLane="best" departSpeed="max"/>
+    <flow id="jp_baja_trk_i09_1915" type="camion" route="r_jp_baja" begin="8100" end="9000" period="exp(0.004444)" departLane="best" departSpeed="max"/>
+    <flow id="tun_n_auto_i09_1915" type="auto" route="r_tunel_norte_baja" begin="8100" end="9000" period="exp(0.031080)" departLane="best" departSpeed="max"/>
+    <flow id="tun_n_cam_i09_1915" type="camioneta" route="r_tunel_norte_baja" begin="8100" end="9000" period="exp(0.012950)" departLane="best" departSpeed="max"/>
+    <flow id="tun_n_avi_i09_1915" type="auto" route="r_tunel_norte_avi" begin="8100" end="9000" period="exp(0.007770)" departLane="best" departSpeed="max"/>
+    <flow id="jp_sube_cor_i09_1915" type="corredor" route="r_jp_sube" begin="8100" end="9000" period="exp(0.014667)" departLane="best" departSpeed="max">
+        <stop busStop="paradero_rambla" duration="26"/>
+    </flow>
+    <flow id="jp_sube_auto_i09_1915" type="auto" route="r_jp_sube" begin="8100" end="9000" period="exp(0.202596)" departLane="best" departSpeed="max"/>
+    <flow id="jp_sube_cam_i09_1915" type="camioneta" route="r_jp_sube" begin="8100" end="9000" period="exp(0.075973)" departLane="best" departSpeed="max"/>
+    <flow id="jp_sube_giro_i09_1915" type="auto" route="r_jp_sube_der" begin="8100" end="9000" period="exp(0.037987)" departLane="best" departSpeed="max"/>
+    <flow id="jp_sube_moto_i09_1915" type="moto" route="r_jp_sube" begin="8100" end="9000" period="exp(0.033000)" departLane="best" departSpeed="max"/>
+    <flow id="jp_sube_trk_i09_1915" type="camion" route="r_jp_sube" begin="8100" end="9000" period="exp(0.004889)" departLane="best" departSpeed="max"/>
+    <flow id="avi_izq_bus_i09_1915" type="bus_aviacion" route="r_avi_hacia_der" begin="8100" end="9000" period="exp(0.049827)" departLane="best" departSpeed="max">
+        <stop busStop="paradero_cultura" duration="26"/>
+    </flow>
+    <flow id="avi_izq_auto_i09_1915" type="auto" route="r_avi_hacia_der" begin="8100" end="9000" period="exp(0.104636)" departLane="best" departSpeed="max"/>
+    <flow id="avi_izq_cam_i09_1915" type="camioneta" route="r_avi_hacia_der" begin="8100" end="9000" period="exp(0.039861)" departLane="best" departSpeed="max"/>
+    <flow id="avi_izq_moto_i09_1915" type="moto" route="r_avi_hacia_der" begin="8100" end="9000" period="exp(0.029896)" departLane="best" departSpeed="max"/>
+    <flow id="avi_izq_jp_i09_1915" type="auto" route="r_avi_izq_a_jp" begin="8100" end="9000" period="exp(0.024913)" departLane="best" departSpeed="max"/>
+    <flow id="avi_der_bus_i09_1915" type="bus_aviacion" route="r_avi_hacia_izq" begin="8100" end="9000" period="exp(0.040400)" departLane="best" departSpeed="max">
+        <stop busStop="paradero_tambo" duration="26"/>
+    </flow>
+    <flow id="avi_der_auto_i09_1915" type="auto" route="r_avi_hacia_izq" begin="8100" end="9000" period="exp(0.084840)" departLane="best" departSpeed="max"/>
+    <flow id="avi_der_cam_i09_1915" type="camioneta" route="r_avi_hacia_izq" begin="8100" end="9000" period="exp(0.032320)" departLane="best" departSpeed="max"/>
+    <flow id="avi_der_moto_i09_1915" type="moto" route="r_avi_hacia_izq" begin="8100" end="9000" period="exp(0.024240)" departLane="best" departSpeed="max"/>
+    <flow id="avi_der_jp_i09_1915" type="auto" route="r_avi_der_a_jp" begin="8100" end="9000" period="exp(0.020200)" departLane="best" departSpeed="max"/>
+    <flow id="avi_der_tun_a_i09_1915" type="auto" route="r_avi_der_a_tunel" begin="8100" end="9000" period="exp(0.026444)" departLane="best" departSpeed="max"/>
+    <flow id="avi_der_tun_c_i09_1915" type="camioneta" route="r_avi_der_a_tunel" begin="8100" end="9000" period="exp(0.011333)" departLane="best" departSpeed="max"/>
+    <flow id="bnp_auto_i09_1915" type="auto" route="r_tunel_bnp_este" begin="8100" end="9000" period="exp(0.026444)" departLane="best" departSpeed="max"/>
+    <flow id="bnp_cam_i09_1915" type="camioneta" route="r_tunel_bnp_este" begin="8100" end="9000" period="exp(0.011333)" departLane="best" departSpeed="max"/>
+
+    <!-- Intervalo 19:30 - 19:45 (Jueves / tarde_noche) -->
+    <flow id="jp_baja_cor_i10_1930" type="corredor" route="r_jp_baja" begin="9000" end="9900" period="exp(0.008889)" departLane="best" departSpeed="max">
+        <stop busStop="paradero_teatro" duration="26"/>
+    </flow>
+    <flow id="jp_baja_auto_i10_1930" type="auto" route="r_jp_baja" begin="9000" end="9900" period="exp(0.143318)" departLane="best" departSpeed="max"/>
+    <flow id="jp_baja_cam_i10_1930" type="camioneta" route="r_jp_baja" begin="9000" end="9900" period="exp(0.050712)" departLane="best" departSpeed="max"/>
+    <flow id="jp_baja_giro_i10_1930" type="auto" route="r_jp_baja_der" begin="9000" end="9900" period="exp(0.026459)" departLane="best" departSpeed="max"/>
+    <flow id="jp_baja_moto_i10_1930" type="moto" route="r_jp_baja" begin="9000" end="9900" period="exp(0.045556)" departLane="best" departSpeed="max"/>
+    <flow id="jp_baja_trk_i10_1930" type="camion" route="r_jp_baja" begin="9000" end="9900" period="exp(0.006667)" departLane="best" departSpeed="max"/>
+    <flow id="tun_n_auto_i10_1930" type="auto" route="r_tunel_norte_baja" begin="9000" end="9900" period="exp(0.029040)" departLane="best" departSpeed="max"/>
+    <flow id="tun_n_cam_i10_1930" type="camioneta" route="r_tunel_norte_baja" begin="9000" end="9900" period="exp(0.012100)" departLane="best" departSpeed="max"/>
+    <flow id="tun_n_avi_i10_1930" type="auto" route="r_tunel_norte_avi" begin="9000" end="9900" period="exp(0.007260)" departLane="best" departSpeed="max"/>
+    <flow id="jp_sube_cor_i10_1930" type="corredor" route="r_jp_sube" begin="9000" end="9900" period="exp(0.009778)" departLane="best" departSpeed="max">
+        <stop busStop="paradero_rambla" duration="26"/>
+    </flow>
+    <flow id="jp_sube_auto_i10_1930" type="auto" route="r_jp_sube" begin="9000" end="9900" period="exp(0.189298)" departLane="best" departSpeed="max"/>
+    <flow id="jp_sube_cam_i10_1930" type="camioneta" route="r_jp_sube" begin="9000" end="9900" period="exp(0.070987)" departLane="best" departSpeed="max"/>
+    <flow id="jp_sube_giro_i10_1930" type="auto" route="r_jp_sube_der" begin="9000" end="9900" period="exp(0.035493)" departLane="best" departSpeed="max"/>
+    <flow id="jp_sube_moto_i10_1930" type="moto" route="r_jp_sube" begin="9000" end="9900" period="exp(0.050111)" departLane="best" departSpeed="max"/>
+    <flow id="jp_sube_trk_i10_1930" type="camion" route="r_jp_sube" begin="9000" end="9900" period="exp(0.007333)" departLane="best" departSpeed="max"/>
+    <flow id="avi_izq_bus_i10_1930" type="bus_aviacion" route="r_avi_hacia_der" begin="9000" end="9900" period="exp(0.049662)" departLane="best" departSpeed="max">
+        <stop busStop="paradero_cultura" duration="26"/>
+    </flow>
+    <flow id="avi_izq_auto_i10_1930" type="auto" route="r_avi_hacia_der" begin="9000" end="9900" period="exp(0.104291)" departLane="best" departSpeed="max"/>
+    <flow id="avi_izq_cam_i10_1930" type="camioneta" route="r_avi_hacia_der" begin="9000" end="9900" period="exp(0.039730)" departLane="best" departSpeed="max"/>
+    <flow id="avi_izq_moto_i10_1930" type="moto" route="r_avi_hacia_der" begin="9000" end="9900" period="exp(0.029797)" departLane="best" departSpeed="max"/>
+    <flow id="avi_izq_jp_i10_1930" type="auto" route="r_avi_izq_a_jp" begin="9000" end="9900" period="exp(0.024831)" departLane="best" departSpeed="max"/>
+    <flow id="avi_der_bus_i10_1930" type="bus_aviacion" route="r_avi_hacia_izq" begin="9000" end="9900" period="exp(0.040267)" departLane="best" departSpeed="max">
+        <stop busStop="paradero_tambo" duration="26"/>
+    </flow>
+    <flow id="avi_der_auto_i10_1930" type="auto" route="r_avi_hacia_izq" begin="9000" end="9900" period="exp(0.084560)" departLane="best" departSpeed="max"/>
+    <flow id="avi_der_cam_i10_1930" type="camioneta" route="r_avi_hacia_izq" begin="9000" end="9900" period="exp(0.032213)" departLane="best" departSpeed="max"/>
+    <flow id="avi_der_moto_i10_1930" type="moto" route="r_avi_hacia_izq" begin="9000" end="9900" period="exp(0.024160)" departLane="best" departSpeed="max"/>
+    <flow id="avi_der_jp_i10_1930" type="auto" route="r_avi_der_a_jp" begin="9000" end="9900" period="exp(0.020133)" departLane="best" departSpeed="max"/>
+    <flow id="avi_der_tun_a_i10_1930" type="auto" route="r_avi_der_a_tunel" begin="9000" end="9900" period="exp(0.033833)" departLane="best" departSpeed="max"/>
+    <flow id="avi_der_tun_c_i10_1930" type="camioneta" route="r_avi_der_a_tunel" begin="9000" end="9900" period="exp(0.014500)" departLane="best" departSpeed="max"/>
+    <flow id="bnp_auto_i10_1930" type="auto" route="r_tunel_bnp_este" begin="9000" end="9900" period="exp(0.033833)" departLane="best" departSpeed="max"/>
+    <flow id="bnp_cam_i10_1930" type="camioneta" route="r_tunel_bnp_este" begin="9000" end="9900" period="exp(0.014500)" departLane="best" departSpeed="max"/>
+
+    <!-- Intervalo 19:45 - 20:00 (Jueves / tarde_noche) -->
+    <flow id="jp_baja_cor_i11_1945" type="corredor" route="r_jp_baja" begin="9900" end="10800" period="exp(0.011111)" departLane="best" departSpeed="max">
+        <stop busStop="paradero_teatro" duration="26"/>
+    </flow>
+    <flow id="jp_baja_auto_i11_1945" type="auto" route="r_jp_baja" begin="9900" end="10800" period="exp(0.140357)" departLane="best" departSpeed="max"/>
+    <flow id="jp_baja_cam_i11_1945" type="camioneta" route="r_jp_baja" begin="9900" end="10800" period="exp(0.049665)" departLane="best" departSpeed="max"/>
+    <flow id="jp_baja_giro_i11_1945" type="auto" route="r_jp_baja_der" begin="9900" end="10800" period="exp(0.025912)" departLane="best" departSpeed="max"/>
+    <flow id="jp_baja_moto_i11_1945" type="moto" route="r_jp_baja" begin="9900" end="10800" period="exp(0.042222)" departLane="best" departSpeed="max"/>
+    <flow id="jp_baja_trk_i11_1945" type="camion" route="r_jp_baja" begin="9900" end="10800" period="exp(0.003333)" departLane="best" departSpeed="max"/>
+    <flow id="tun_n_auto_i11_1945" type="auto" route="r_tunel_norte_baja" begin="9900" end="10800" period="exp(0.028440)" departLane="best" departSpeed="max"/>
+    <flow id="tun_n_cam_i11_1945" type="camioneta" route="r_tunel_norte_baja" begin="9900" end="10800" period="exp(0.011850)" departLane="best" departSpeed="max"/>
+    <flow id="tun_n_avi_i11_1945" type="auto" route="r_tunel_norte_avi" begin="9900" end="10800" period="exp(0.007110)" departLane="best" departSpeed="max"/>
+    <flow id="jp_sube_cor_i11_1945" type="corredor" route="r_jp_sube" begin="9900" end="10800" period="exp(0.012222)" departLane="best" departSpeed="max">
+        <stop busStop="paradero_rambla" duration="26"/>
+    </flow>
+    <flow id="jp_sube_auto_i11_1945" type="auto" route="r_jp_sube" begin="9900" end="10800" period="exp(0.185387)" departLane="best" departSpeed="max"/>
+    <flow id="jp_sube_cam_i11_1945" type="camioneta" route="r_jp_sube" begin="9900" end="10800" period="exp(0.069520)" departLane="best" departSpeed="max"/>
+    <flow id="jp_sube_giro_i11_1945" type="auto" route="r_jp_sube_der" begin="9900" end="10800" period="exp(0.034760)" departLane="best" departSpeed="max"/>
+    <flow id="jp_sube_moto_i11_1945" type="moto" route="r_jp_sube" begin="9900" end="10800" period="exp(0.046444)" departLane="best" departSpeed="max"/>
+    <flow id="jp_sube_trk_i11_1945" type="camion" route="r_jp_sube" begin="9900" end="10800" period="exp(0.003667)" departLane="best" departSpeed="max"/>
+    <flow id="avi_izq_bus_i11_1945" type="bus_aviacion" route="r_avi_hacia_der" begin="9900" end="10800" period="exp(0.048018)" departLane="best" departSpeed="max">
+        <stop busStop="paradero_cultura" duration="26"/>
+    </flow>
+    <flow id="avi_izq_auto_i11_1945" type="auto" route="r_avi_hacia_der" begin="9900" end="10800" period="exp(0.100837)" departLane="best" departSpeed="max"/>
+    <flow id="avi_izq_cam_i11_1945" type="camioneta" route="r_avi_hacia_der" begin="9900" end="10800" period="exp(0.038414)" departLane="best" departSpeed="max"/>
+    <flow id="avi_izq_moto_i11_1945" type="moto" route="r_avi_hacia_der" begin="9900" end="10800" period="exp(0.028811)" departLane="best" departSpeed="max"/>
+    <flow id="avi_izq_jp_i11_1945" type="auto" route="r_avi_izq_a_jp" begin="9900" end="10800" period="exp(0.024009)" departLane="best" departSpeed="max"/>
+    <flow id="avi_der_bus_i11_1945" type="bus_aviacion" route="r_avi_hacia_izq" begin="9900" end="10800" period="exp(0.038933)" departLane="best" departSpeed="max">
+        <stop busStop="paradero_tambo" duration="26"/>
+    </flow>
+    <flow id="avi_der_auto_i11_1945" type="auto" route="r_avi_hacia_izq" begin="9900" end="10800" period="exp(0.081760)" departLane="best" departSpeed="max"/>
+    <flow id="avi_der_cam_i11_1945" type="camioneta" route="r_avi_hacia_izq" begin="9900" end="10800" period="exp(0.031147)" departLane="best" departSpeed="max"/>
+    <flow id="avi_der_moto_i11_1945" type="moto" route="r_avi_hacia_izq" begin="9900" end="10800" period="exp(0.023360)" departLane="best" departSpeed="max"/>
+    <flow id="avi_der_jp_i11_1945" type="auto" route="r_avi_der_a_jp" begin="9900" end="10800" period="exp(0.019467)" departLane="best" departSpeed="max"/>
+    <flow id="avi_der_tun_a_i11_1945" type="auto" route="r_avi_der_a_tunel" begin="9900" end="10800" period="exp(0.028000)" departLane="best" departSpeed="max"/>
+    <flow id="avi_der_tun_c_i11_1945" type="camioneta" route="r_avi_der_a_tunel" begin="9900" end="10800" period="exp(0.012000)" departLane="best" departSpeed="max"/>
+    <flow id="bnp_auto_i11_1945" type="auto" route="r_tunel_bnp_este" begin="9900" end="10800" period="exp(0.028000)" departLane="best" departSpeed="max"/>
+    <flow id="bnp_cam_i11_1945" type="camioneta" route="r_tunel_bnp_este" begin="9900" end="10800" period="exp(0.012000)" departLane="best" departSpeed="max"/>
+</routes>

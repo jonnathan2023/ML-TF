@@ -1,0 +1,7 @@
+escenario_cod,periodo_cod,Escenario,Vehículos prom. (3 h),Horas-persona ahorradas (3 h),CO2 evitado (kg / 3 h),Reducción CO2 (%),Combustible ahorrado (L / 3 h),Ahorro tiempo (S/ / 3 h),Ahorro comb. (S/ / 3 h),Beneficio total (S/ / 3 h)
+Demanda_Baja,mediodia,1. Demanda Baja (Mediodía fluido),7430,16.5,102.0,3.5,43.3,164.6,194.9,359.5
+Estres_Tunel,manana,2. Desvío del Túnel JP (Estrés asimétrico),13673,51.9,492.0,6.5,209.1,519.1,940.9,1460.0
+Base_Jueves,tarde_noche,"3. Día Hábil Base (Tarde–Noche, La Rambla)",14185,17.4,105.4,1.7,44.9,174.4,201.9,376.3
+Estres_Buses,manana,4. Sobrecarga de Buses (Estación La Cultura),13471,11.3,155.1,1.5,65.7,113.3,295.5,408.8
+Base_Jueves,manana,"5. Día Hábil Base (Mañana, hora punta)",13907,9.9,6.6,0.1,3.0,99.0,13.3,112.3
+Demanda_Alta,manana,6. Demanda Alta (Saturación generalizada),15283,16.6,222.2,2.1,94.0,166.3,422.9,589.2

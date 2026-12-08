@@ -1,0 +1,265 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!-- generated on 2026-12-08T18:10:03.433778-05:00 by Eclipse SUMO netconvert 1.29.0
+<netconvertConfiguration xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://sumo.dlr.de/xsd/netconvertConfiguration.xsd">
+
+    <input>
+        <node-files value="C:\Users\TemSac2\PycharmProjects\SUMO\proyecto_san_borja\sumo\jp_aviacion.nod.xml"/>
+        <edge-files value="C:\Users\TemSac2\PycharmProjects\SUMO\proyecto_san_borja\sumo\jp_aviacion.edg.xml"/>
+        <connection-files value="C:\Users\TemSac2\PycharmProjects\SUMO\proyecto_san_borja\sumo\jp_aviacion.con.xml"/>
+    </input>
+
+    <output>
+        <output-file value="C:\Users\TemSac2\PycharmProjects\SUMO\proyecto_san_borja\sumo\jp_aviacion.net.xml"/>
+    </output>
+
+    <tls_building>
+        <tls.cycle.time value="90"/>
+        <tls.yellow.time value="3"/>
+        <tls.default-type value="static"/>
+    </tls_building>
+
+    <junctions>
+        <no-turnarounds value="true"/>
+    </junctions>
+
+</netconvertConfiguration>
+-->
+
+<net version="1.20" junctionCornerDetail="5" limitTurnSpeed="5.50" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://sumo.dlr.de/xsd/net_file.xsd">
+
+    <location netOffset="560.00,500.00" convBoundary="0.00,0.00,1120.00,1000.00" origBoundary="-560.00,-500.00,560.00,500.00" projParameter="!"/>
+
+    <edge id=":BNP_RAMPA_BASE_0" function="internal">
+        <lane id=":BNP_RAMPA_BASE_0_0" index="0" allow="passenger" speed="11.11" length="0.21" shape="531.60,390.21 531.58,390.27 531.57,390.31 531.57,390.35 531.56,390.41"/>
+    </edge>
+    <edge id=":JP_BAJA_MERGE_0" function="internal">
+        <lane id=":JP_BAJA_MERGE_0_0" index="0" speed="13.89" length="7.89" width="3.00" shape="495.50,686.05 495.50,678.16"/>
+        <lane id=":JP_BAJA_MERGE_0_1" index="1" speed="13.89" length="7.89" width="3.00" shape="498.50,686.05 498.50,678.16"/>
+    </edge>
+    <edge id=":JP_BAJA_MERGE_2" function="internal">
+        <lane id=":JP_BAJA_MERGE_2_0" index="0" allow="passenger" speed="8.50" length="7.40" width="3.00" shape="502.44,684.20 500.72,682.55 499.48,681.00 498.75,679.54 498.50,678.16"/>
+    </edge>
+    <edge id=":J_DER_0" function="internal">
+        <lane id=":J_DER_0_0" index="0" speed="9.78" length="21.77" width="3.00" shape="638.00,504.50 632.09,505.34 627.88,507.88 625.34,512.09 624.50,518.00"/>
+    </edge>
+    <edge id=":J_DER_1" function="internal">
+        <lane id=":J_DER_1_0" index="0" speed="12.50" length="30.00" width="3.00" shape="638.00,504.50 608.00,504.50"/>
+        <lane id=":J_DER_1_1" index="1" speed="12.50" length="30.00" width="3.00" shape="638.00,501.50 608.00,501.50"/>
+    </edge>
+    <edge id=":J_DER_3" function="internal">
+        <lane id=":J_DER_3_0" index="0" speed="9.78" length="21.77" width="3.00" shape="624.50,482.00 625.34,487.91 627.88,492.12 632.09,494.66 638.00,495.50"/>
+    </edge>
+    <edge id=":J_DER_4" function="internal">
+        <lane id=":J_DER_4_0" index="0" speed="13.89" length="36.00" width="3.00" shape="624.50,482.00 624.50,518.00"/>
+        <lane id=":J_DER_4_1" index="1" speed="13.89" length="36.00" width="3.00" shape="621.50,482.00 621.50,518.00"/>
+    </edge>
+    <edge id=":J_DER_6" function="internal">
+        <lane id=":J_DER_6_0" index="0" speed="12.50" length="30.00" width="3.00" shape="608.00,495.50 638.00,495.50"/>
+        <lane id=":J_DER_6_1" index="1" speed="12.50" length="30.00" width="3.00" shape="608.00,498.50 638.00,498.50"/>
+    </edge>
+    <edge id=":J_DER_8" function="internal">
+        <lane id=":J_DER_8_0" index="0" speed="10.80" length="3.06" width="3.00" shape="608.00,498.50 611.00,499.12"/>
+    </edge>
+    <edge id=":J_DER_9" function="internal">
+        <lane id=":J_DER_9_0" index="0" speed="10.80" length="23.72" width="3.00" shape="611.00,499.12 613.91,499.72 618.12,503.38 620.66,509.47 621.50,518.00"/>
+    </edge>
+    <edge id=":J_IZQ_0" function="internal">
+        <lane id=":J_IZQ_0_0" index="0" speed="10.29" length="24.23" width="3.00" shape="495.50,520.99 494.66,513.78 492.12,508.62 487.91,505.53 482.00,504.50"/>
+    </edge>
+    <edge id=":J_IZQ_1" function="internal">
+        <lane id=":J_IZQ_1_0" index="0" speed="13.89" length="38.60" width="3.00" shape="495.50,520.99 495.50,482.00"/>
+        <lane id=":J_IZQ_1_1" index="1" speed="13.89" length="38.60" width="3.00" shape="498.50,520.20 498.50,482.00"/>
+    </edge>
+    <edge id=":J_IZQ_3" function="internal">
+        <lane id=":J_IZQ_3_0" index="0" allow="passenger" speed="8.65" length="20.97" shape="517.85,504.50 511.71,505.33 507.96,507.82 506.60,511.98 507.62,517.79"/>
+    </edge>
+    <edge id=":J_IZQ_4" function="internal">
+        <lane id=":J_IZQ_4_0" index="0" speed="12.50" length="35.85" width="3.00" shape="517.85,504.50 482.00,504.50"/>
+        <lane id=":J_IZQ_4_1" index="1" speed="12.50" length="35.85" width="3.00" shape="517.85,501.50 482.00,501.50"/>
+    </edge>
+    <edge id=":J_IZQ_6" function="internal">
+        <lane id=":J_IZQ_6_0" index="0" speed="11.65" length="4.27" width="3.00" shape="517.85,501.50 513.62,500.89"/>
+    </edge>
+    <edge id=":J_IZQ_11" function="internal">
+        <lane id=":J_IZQ_11_0" index="0" speed="11.65" length="27.05" width="3.00" shape="513.62,500.89 509.38,500.28 503.34,496.62 499.71,490.53 498.50,482.00"/>
+    </edge>
+    <edge id=":J_IZQ_7" function="internal">
+        <lane id=":J_IZQ_7_0" index="0" allow="passenger" speed="8.43" length="20.50" width="3.00" shape="508.82,482.26 507.40,488.05 508.43,492.19 511.91,494.67 517.85,495.50"/>
+    </edge>
+    <edge id=":J_IZQ_8" function="internal">
+        <lane id=":J_IZQ_8_0" index="0" speed="9.78" length="21.77" width="3.00" shape="482.00,495.50 487.91,494.66 492.12,492.12 494.66,487.91 495.50,482.00"/>
+    </edge>
+    <edge id=":J_IZQ_9" function="internal">
+        <lane id=":J_IZQ_9_0" index="0" speed="12.50" length="35.85" width="3.00" shape="482.00,495.50 517.85,495.50"/>
+        <lane id=":J_IZQ_9_1" index="1" speed="12.50" length="35.85" width="3.00" shape="482.00,498.50 517.85,498.50"/>
+    </edge>
+
+    <edge id="avi_der_in" from="AVI_DER" to="J_DER" priority="-1">
+        <lane id="avi_der_in_0" index="0" speed="13.89" length="482.00" width="3.00" shape="1120.00,504.50 638.00,504.50"/>
+        <lane id="avi_der_in_1" index="1" speed="13.89" length="482.00" width="3.00" shape="1120.00,501.50 638.00,501.50"/>
+    </edge>
+    <edge id="avi_der_out" from="J_DER" to="AVI_DER" priority="-1">
+        <lane id="avi_der_out_0" index="0" speed="13.89" length="482.00" width="3.00" shape="638.00,495.50 1120.00,495.50"/>
+        <lane id="avi_der_out_1" index="1" speed="13.89" length="482.00" width="3.00" shape="638.00,498.50 1120.00,498.50"/>
+    </edge>
+    <edge id="avi_izq_in" from="AVI_IZQ" to="J_IZQ" priority="-1">
+        <lane id="avi_izq_in_0" index="0" speed="13.89" length="482.00" width="3.00" shape="0.00,495.50 482.00,495.50"/>
+        <lane id="avi_izq_in_1" index="1" speed="13.89" length="482.00" width="3.00" shape="0.00,498.50 482.00,498.50"/>
+    </edge>
+    <edge id="avi_izq_out" from="J_IZQ" to="AVI_IZQ" priority="-1">
+        <lane id="avi_izq_out_0" index="0" speed="13.89" length="482.00" width="3.00" shape="482.00,504.50 0.00,504.50"/>
+        <lane id="avi_izq_out_1" index="1" speed="13.89" length="482.00" width="3.00" shape="482.00,501.50 0.00,501.50"/>
+    </edge>
+    <edge id="entrada_tunel_bnp" from="TUNEL_SUR_BNP" to="BNP_RAMPA_BASE" priority="-1" shape="550.00,240.00 548.00,320.00 538.00,360.00 530.00,390.00">
+        <lane id="entrada_tunel_bnp_0" index="0" allow="passenger" speed="11.11" length="152.48" shape="551.60,240.04 549.60,320.22 539.55,360.40 531.60,390.21"/>
+    </edge>
+    <edge id="jp_baja_norte_1" from="JP_ARRIBA_IZQ" to="JP_BAJA_MERGE" priority="-1">
+        <lane id="jp_baja_norte_1_0" index="0" speed="13.89" length="313.95" width="3.00" shape="495.50,1000.00 495.50,686.05"/>
+        <lane id="jp_baja_norte_1_1" index="1" speed="13.89" length="313.95" width="3.00" shape="498.50,1000.00 498.50,686.05"/>
+    </edge>
+    <edge id="jp_baja_norte_2" from="JP_BAJA_MERGE" to="J_IZQ" priority="-1">
+        <lane id="jp_baja_norte_2_0" index="0" speed="13.89" length="157.56" width="3.00" shape="495.50,678.16 495.50,520.99"/>
+        <lane id="jp_baja_norte_2_1" index="1" speed="13.89" length="157.56" width="3.00" shape="498.50,678.16 498.50,520.20"/>
+    </edge>
+    <edge id="jp_baja_sur" from="J_IZQ" to="JP_ABAJO_IZQ" priority="-1">
+        <lane id="jp_baja_sur_0" index="0" speed="13.89" length="402.00" width="3.00" shape="495.50,482.00 495.50,80.00"/>
+        <lane id="jp_baja_sur_1" index="1" speed="13.89" length="402.00" width="3.00" shape="498.50,482.00 498.50,80.00"/>
+    </edge>
+    <edge id="jp_sube_norte" from="J_DER" to="JP_ARRIBA_DER" priority="-1">
+        <lane id="jp_sube_norte_0" index="0" speed="13.89" length="402.00" width="3.00" shape="624.50,518.00 624.50,920.00"/>
+        <lane id="jp_sube_norte_1" index="1" speed="13.89" length="402.00" width="3.00" shape="621.50,518.00 621.50,920.00"/>
+    </edge>
+    <edge id="jp_sube_sur" from="JP_ABAJO_DER" to="J_DER" priority="-1">
+        <lane id="jp_sube_sur_0" index="0" speed="13.89" length="482.00" width="3.00" shape="624.50,0.00 624.50,482.00"/>
+        <lane id="jp_sube_sur_1" index="1" speed="13.89" length="482.00" width="3.00" shape="621.50,0.00 621.50,482.00"/>
+    </edge>
+    <edge id="puente_a_der" from="J_IZQ" to="J_DER" priority="-1">
+        <lane id="puente_a_der_0" index="0" speed="11.11" length="90.15" width="3.00" shape="517.85,495.50 608.00,495.50"/>
+        <lane id="puente_a_der_1" index="1" speed="11.11" length="90.15" width="3.00" shape="517.85,498.50 608.00,498.50"/>
+    </edge>
+    <edge id="puente_a_izq" from="J_DER" to="J_IZQ" priority="-1">
+        <lane id="puente_a_izq_0" index="0" speed="11.11" length="90.15" width="3.00" shape="608.00,504.50 517.85,504.50"/>
+        <lane id="puente_a_izq_1" index="1" speed="11.11" length="90.15" width="3.00" shape="608.00,501.50 517.85,501.50"/>
+    </edge>
+    <edge id="rampa_bnp" from="BNP_RAMPA_BASE" to="J_IZQ" priority="-1" shape="530.00,390.00 524.00,435.00 512.00,470.00 500.00,500.00">
+        <lane id="rampa_bnp_0" index="0" allow="passenger" speed="11.11" length="95.16" shape="531.56,390.41 525.56,435.37 513.50,470.56 508.82,482.26"/>
+    </edge>
+    <edge id="rampa_hacia_tunel" from="J_IZQ" to="TUNEL_DESTINO" priority="-1" shape="500.00,500.00 515.00,545.00 540.00,595.00 550.00,640.00">
+        <lane id="rampa_hacia_tunel_0" index="0" allow="passenger" speed="11.11" length="130.31" shape="507.62,517.79 516.48,544.39 541.52,594.46 551.56,639.65"/>
+    </edge>
+    <edge id="salida_tunel_teatro" from="TUNEL_NORTE_IN" to="JP_BAJA_MERGE" priority="-1" shape="550.00,840.00 550.00,750.00 535.00,710.00 500.00,680.00">
+        <lane id="salida_tunel_teatro_0" index="0" allow="passenger" speed="11.11" length="172.83" shape="548.40,840.00 548.40,750.29 533.65,710.95 502.44,684.20"/>
+    </edge>
+
+    <tlLogic id="J_DER" type="static" programID="0" offset="0">
+        <phase duration="42" state="GGGrrrGGg"/>
+        <phase duration="3"  state="yyyrrryyy"/>
+        <phase duration="42" state="rrrGGGrrr"/>
+        <phase duration="3"  state="rrryyyrrr"/>
+    </tlLogic>
+    <tlLogic id="J_IZQ" type="static" programID="0" offset="0">
+        <phase duration="42" state="rrrGGGgrGGG"/>
+        <phase duration="3"  state="rrrGyyyryyy"/>
+        <phase duration="42" state="GGGGrrrGrrr"/>
+        <phase duration="3"  state="yyyGrrryrrr"/>
+    </tlLogic>
+
+    <junction id="AVI_DER" type="dead_end" x="1120.00" y="500.00" incLanes="avi_der_out_0 avi_der_out_1" intLanes="" shape="1120.00,500.00 1120.00,494.00 1120.00,500.00"/>
+    <junction id="AVI_IZQ" type="dead_end" x="0.00" y="500.00" incLanes="avi_izq_out_0 avi_izq_out_1" intLanes="" shape="0.00,500.00 0.00,506.00 0.00,500.00"/>
+    <junction id="BNP_RAMPA_BASE" type="priority" x="530.00" y="390.00" incLanes="entrada_tunel_bnp_0" intLanes=":BNP_RAMPA_BASE_0_0" shape="533.14,390.63 530.05,389.80 530.01,389.95 530.00,390.00 529.98,390.12">
+        <request index="0" response="0" foes="0" cont="0"/>
+    </junction>
+    <junction id="JP_ABAJO_DER" type="dead_end" x="620.00" y="0.00" incLanes="" intLanes="" shape="620.00,0.00 626.00,0.00"/>
+    <junction id="JP_ABAJO_IZQ" type="dead_end" x="500.00" y="80.00" incLanes="jp_baja_sur_0 jp_baja_sur_1" intLanes="" shape="494.00,80.00 500.00,80.00"/>
+    <junction id="JP_ARRIBA_DER" type="dead_end" x="620.00" y="920.00" incLanes="jp_sube_norte_0 jp_sube_norte_1" intLanes="" shape="626.00,920.00 620.00,920.00"/>
+    <junction id="JP_ARRIBA_IZQ" type="dead_end" x="500.00" y="1000.00" incLanes="" intLanes="" shape="500.00,1000.00 494.00,1000.00"/>
+    <junction id="JP_BAJA_MERGE" type="priority" x="500.00" y="680.00" incLanes="jp_baja_norte_1_0 jp_baja_norte_1_1 salida_tunel_teatro_0" intLanes=":JP_BAJA_MERGE_0_0 :JP_BAJA_MERGE_0_1 :JP_BAJA_MERGE_2_0" shape="494.00,686.05 500.00,686.05 500.16,685.17 500.35,684.97 500.62,684.95 500.97,685.10 501.40,685.41 503.48,682.98 501.55,681.12 500.87,680.29 500.39,679.51 500.10,678.81 500.00,678.16 494.00,678.16">
+        <request index="0" response="000" foes="100" cont="0"/>
+        <request index="1" response="000" foes="100" cont="0"/>
+        <request index="2" response="011" foes="011" cont="0"/>
+    </junction>
+    <junction id="J_DER" type="traffic_light" x="620.00" y="500.00" incLanes="avi_der_in_0 avi_der_in_1 jp_sube_sur_0 jp_sube_sur_1 puente_a_der_0 puente_a_der_1" intLanes=":J_DER_0_0 :J_DER_1_0 :J_DER_1_1 :J_DER_3_0 :J_DER_4_0 :J_DER_4_1 :J_DER_6_0 :J_DER_6_1 :J_DER_9_0" shape="620.00,518.00 626.00,518.00 626.33,514.33 627.33,511.33 629.00,509.00 631.33,507.33 634.33,506.33 638.00,506.00 638.00,494.00 634.33,493.67 631.33,492.67 629.00,491.00 627.33,488.67 626.33,485.67 626.00,482.00 620.00,482.00 619.67,485.67 618.67,488.67 617.00,491.00 614.67,492.67 611.67,493.67 608.00,494.00 608.00,506.00 611.67,506.33 614.67,507.33 617.00,509.00 618.67,511.33 619.67,514.33" radius="12.00">
+        <request index="0" response="000000000" foes="000110000" cont="0"/>
+        <request index="1" response="000000000" foes="100110000" cont="0"/>
+        <request index="2" response="000000000" foes="100110000" cont="0"/>
+        <request index="3" response="011000000" foes="011000000" cont="0"/>
+        <request index="4" response="111000111" foes="111000111" cont="0"/>
+        <request index="5" response="111000111" foes="111000111" cont="0"/>
+        <request index="6" response="000000000" foes="000111000" cont="0"/>
+        <request index="7" response="000000000" foes="000111000" cont="0"/>
+        <request index="8" response="000000110" foes="000110110" cont="1"/>
+    </junction>
+    <junction id="J_IZQ" type="traffic_light" x="500.00" y="500.00" incLanes="jp_baja_norte_2_0 jp_baja_norte_2_1 puente_a_izq_0 puente_a_izq_1 rampa_bnp_0 avi_izq_in_0 avi_izq_in_1" intLanes=":J_IZQ_0_0 :J_IZQ_1_0 :J_IZQ_1_1 :J_IZQ_3_0 :J_IZQ_4_0 :J_IZQ_4_1 :J_IZQ_11_0 :J_IZQ_7_0 :J_IZQ_8_0 :J_IZQ_9_0 :J_IZQ_9_1" shape="494.00,521.39 509.17,517.38 508.35,513.91 508.45,511.06 509.44,508.85 511.34,507.26 514.14,506.32 517.85,506.00 517.85,494.00 514.30,493.69 511.68,492.76 509.96,491.21 509.16,489.05 509.27,486.26 510.30,482.86 507.33,481.67 500.00,482.00 494.00,482.00 493.67,485.67 492.67,488.67 491.00,491.00 488.67,492.67 485.67,493.67 482.00,494.00 482.00,506.00 485.67,506.43 488.67,507.71 491.00,509.85 492.67,512.84 493.67,516.69" radius="12.00">
+        <request index="0"  response="00000110000" foes="00000110000" cont="0"/>
+        <request index="1"  response="11101110000" foes="11101110000" cont="0"/>
+        <request index="2"  response="11101110000" foes="11101110000" cont="0"/>
+        <request index="3"  response="00000000000" foes="00000000000" cont="0"/>
+        <request index="4"  response="00000000000" foes="00000000111" cont="0"/>
+        <request index="5"  response="00000000000" foes="00000000111" cont="0"/>
+        <request index="6"  response="11000000000" foes="11000000110" cont="1"/>
+        <request index="7"  response="11000000000" foes="11000000000" cont="0"/>
+        <request index="8"  response="00000000000" foes="00000000110" cont="0"/>
+        <request index="9"  response="00000000000" foes="00011000110" cont="0"/>
+        <request index="10" response="00000000000" foes="00011000110" cont="0"/>
+    </junction>
+    <junction id="TUNEL_DESTINO" type="dead_end" x="550.00" y="640.00" incLanes="rampa_hacia_tunel_0" intLanes="" shape="553.12,639.31 550.00,640.00"/>
+    <junction id="TUNEL_NORTE_IN" type="dead_end" x="550.00" y="840.00" incLanes="" intLanes="" shape="550.00,840.00 546.80,840.00"/>
+    <junction id="TUNEL_SUR_BNP" type="dead_end" x="550.00" y="240.00" incLanes="" intLanes="" shape="550.00,240.00 553.20,240.08"/>
+
+    <junction id=":J_DER_9_0" type="internal" x="611.00" y="499.12" incLanes=":J_DER_8_0 avi_der_in_0 avi_der_in_1" intLanes=":J_DER_0_0 :J_DER_1_0 :J_DER_1_1 :J_DER_4_0 :J_DER_4_1"/>
+    <junction id=":J_IZQ_11_0" type="internal" x="513.62" y="500.89" incLanes=":J_IZQ_6_0 avi_izq_in_0 avi_izq_in_1" intLanes=":J_IZQ_1_0 :J_IZQ_1_1 :J_IZQ_8_0 :J_IZQ_9_0 :J_IZQ_9_1"/>
+
+    <connection from="avi_der_in" to="jp_sube_norte" fromLane="0" toLane="0" via=":J_DER_0_0" tl="J_DER" linkIndex="0" dir="r" state="O"/>
+    <connection from="avi_der_in" to="puente_a_izq" fromLane="0" toLane="0" via=":J_DER_1_0" tl="J_DER" linkIndex="1" dir="s" state="O"/>
+    <connection from="avi_der_in" to="puente_a_izq" fromLane="1" toLane="1" via=":J_DER_1_1" tl="J_DER" linkIndex="2" dir="s" state="O"/>
+    <connection from="avi_izq_in" to="jp_baja_sur" fromLane="0" toLane="0" via=":J_IZQ_8_0" tl="J_IZQ" linkIndex="8" dir="r" state="O"/>
+    <connection from="avi_izq_in" to="puente_a_der" fromLane="0" toLane="0" via=":J_IZQ_9_0" tl="J_IZQ" linkIndex="9" dir="s" state="O"/>
+    <connection from="avi_izq_in" to="puente_a_der" fromLane="1" toLane="1" via=":J_IZQ_9_1" tl="J_IZQ" linkIndex="10" dir="s" state="O"/>
+    <connection from="entrada_tunel_bnp" to="rampa_bnp" fromLane="0" toLane="0" via=":BNP_RAMPA_BASE_0_0" dir="s" state="M"/>
+    <connection from="jp_baja_norte_1" to="jp_baja_norte_2" fromLane="0" toLane="0" via=":JP_BAJA_MERGE_0_0" dir="s" state="M"/>
+    <connection from="jp_baja_norte_1" to="jp_baja_norte_2" fromLane="1" toLane="1" via=":JP_BAJA_MERGE_0_1" dir="s" state="M"/>
+    <connection from="jp_baja_norte_2" to="avi_izq_out" fromLane="0" toLane="0" via=":J_IZQ_0_0" tl="J_IZQ" linkIndex="0" dir="r" state="o"/>
+    <connection from="jp_baja_norte_2" to="jp_baja_sur" fromLane="0" toLane="0" via=":J_IZQ_1_0" tl="J_IZQ" linkIndex="1" dir="s" state="o"/>
+    <connection from="jp_baja_norte_2" to="jp_baja_sur" fromLane="1" toLane="1" via=":J_IZQ_1_1" tl="J_IZQ" linkIndex="2" dir="s" state="o"/>
+    <connection from="jp_sube_sur" to="avi_der_out" fromLane="0" toLane="0" via=":J_DER_3_0" tl="J_DER" linkIndex="3" dir="r" state="o"/>
+    <connection from="jp_sube_sur" to="jp_sube_norte" fromLane="0" toLane="0" via=":J_DER_4_0" tl="J_DER" linkIndex="4" dir="s" state="o"/>
+    <connection from="jp_sube_sur" to="jp_sube_norte" fromLane="1" toLane="1" via=":J_DER_4_1" tl="J_DER" linkIndex="5" dir="s" state="o"/>
+    <connection from="puente_a_der" to="avi_der_out" fromLane="0" toLane="0" via=":J_DER_6_0" tl="J_DER" linkIndex="6" dir="s" state="O"/>
+    <connection from="puente_a_der" to="avi_der_out" fromLane="1" toLane="1" via=":J_DER_6_1" tl="J_DER" linkIndex="7" dir="s" state="O"/>
+    <connection from="puente_a_der" to="jp_sube_norte" fromLane="1" toLane="1" via=":J_DER_8_0" tl="J_DER" linkIndex="8" dir="l" state="o"/>
+    <connection from="puente_a_izq" to="rampa_hacia_tunel" fromLane="0" toLane="0" via=":J_IZQ_3_0" tl="J_IZQ" linkIndex="3" dir="r" state="O"/>
+    <connection from="puente_a_izq" to="avi_izq_out" fromLane="0" toLane="0" via=":J_IZQ_4_0" tl="J_IZQ" linkIndex="4" dir="s" state="O"/>
+    <connection from="puente_a_izq" to="avi_izq_out" fromLane="1" toLane="1" via=":J_IZQ_4_1" tl="J_IZQ" linkIndex="5" dir="s" state="O"/>
+    <connection from="puente_a_izq" to="jp_baja_sur" fromLane="1" toLane="1" via=":J_IZQ_6_0" tl="J_IZQ" linkIndex="6" dir="l" state="o"/>
+    <connection from="rampa_bnp" to="puente_a_der" fromLane="0" toLane="0" via=":J_IZQ_7_0" tl="J_IZQ" linkIndex="7" dir="r" state="o"/>
+    <connection from="salida_tunel_teatro" to="jp_baja_norte_2" fromLane="0" toLane="1" via=":JP_BAJA_MERGE_2_0" dir="l" state="m"/>
+
+    <connection from=":BNP_RAMPA_BASE_0" to="rampa_bnp" fromLane="0" toLane="0" dir="s" state="M"/>
+    <connection from=":JP_BAJA_MERGE_0" to="jp_baja_norte_2" fromLane="0" toLane="0" dir="s" state="M"/>
+    <connection from=":JP_BAJA_MERGE_0" to="jp_baja_norte_2" fromLane="1" toLane="1" dir="s" state="M"/>
+    <connection from=":JP_BAJA_MERGE_2" to="jp_baja_norte_2" fromLane="0" toLane="1" dir="l" state="M"/>
+    <connection from=":J_DER_0" to="jp_sube_norte" fromLane="0" toLane="0" dir="r" state="M"/>
+    <connection from=":J_DER_1" to="puente_a_izq" fromLane="0" toLane="0" dir="s" state="M"/>
+    <connection from=":J_DER_1" to="puente_a_izq" fromLane="1" toLane="1" dir="s" state="M"/>
+    <connection from=":J_DER_3" to="avi_der_out" fromLane="0" toLane="0" dir="r" state="M"/>
+    <connection from=":J_DER_4" to="jp_sube_norte" fromLane="0" toLane="0" dir="s" state="M"/>
+    <connection from=":J_DER_4" to="jp_sube_norte" fromLane="1" toLane="1" dir="s" state="M"/>
+    <connection from=":J_DER_6" to="avi_der_out" fromLane="0" toLane="0" dir="s" state="M"/>
+    <connection from=":J_DER_6" to="avi_der_out" fromLane="1" toLane="1" dir="s" state="M"/>
+    <connection from=":J_DER_8" to="jp_sube_norte" fromLane="0" toLane="1" via=":J_DER_9_0" dir="l" state="m"/>
+    <connection from=":J_DER_9" to="jp_sube_norte" fromLane="0" toLane="1" dir="l" state="M"/>
+    <connection from=":J_IZQ_0" to="avi_izq_out" fromLane="0" toLane="0" dir="r" state="M"/>
+    <connection from=":J_IZQ_1" to="jp_baja_sur" fromLane="0" toLane="0" dir="s" state="M"/>
+    <connection from=":J_IZQ_1" to="jp_baja_sur" fromLane="1" toLane="1" dir="s" state="M"/>
+    <connection from=":J_IZQ_3" to="rampa_hacia_tunel" fromLane="0" toLane="0" dir="r" state="M"/>
+    <connection from=":J_IZQ_4" to="avi_izq_out" fromLane="0" toLane="0" dir="s" state="M"/>
+    <connection from=":J_IZQ_4" to="avi_izq_out" fromLane="1" toLane="1" dir="s" state="M"/>
+    <connection from=":J_IZQ_6" to="jp_baja_sur" fromLane="0" toLane="1" via=":J_IZQ_11_0" dir="l" state="m"/>
+    <connection from=":J_IZQ_11" to="jp_baja_sur" fromLane="0" toLane="1" dir="l" state="M"/>
+    <connection from=":J_IZQ_7" to="puente_a_der" fromLane="0" toLane="0" dir="r" state="M"/>
+    <connection from=":J_IZQ_8" to="jp_baja_sur" fromLane="0" toLane="0" dir="r" state="M"/>
+    <connection from=":J_IZQ_9" to="puente_a_der" fromLane="0" toLane="0" dir="s" state="M"/>
+    <connection from=":J_IZQ_9" to="puente_a_der" fromLane="1" toLane="1" dir="s" state="M"/>
+
+</net>

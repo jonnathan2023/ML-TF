@@ -1,0 +1,19 @@
+# Entornos virtuales y caché de Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Jupyter y editores
+.ipynb_checkpoints/
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Archivos temporales de corridas SUMO (conservando solo los 3 tripinfo base usados por el informe)
+sumo/sim_*_eval_*.sumocfg
+sumo/demanda_*_eval_*.rou.xml
+sumo/salidas/*.xml
+!sumo/salidas/tripinfo_jueves_*_s42.xml

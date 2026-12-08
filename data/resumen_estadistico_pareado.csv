@@ -1,0 +1,7 @@
+escenario_cod,periodo_cod,Escenario,n_semillas,Espera Fijo (s),DE Fijo (s),Espera SVR (s),DE SVR (s),Reducción Espera (%),Reducción Demora (%),Espera P95 Fijo (s),Espera P95 SVR (s),t_pareado,p_ttest,p_wilcoxon,Significativo (α=0.05)
+Demanda_Baja,mediodia,1. Demanda Baja (Mediodía fluido),10,15.45,0.29,10.13,0.11,34.4,20.9,42.9,26.3,49.68,2.7228792790807693e-12,0.001953125,p < 0.001 (Sí)
+Estres_Tunel,manana,2. Desvío del Túnel JP (Estrés asimétrico),10,48.12,2.12,38.56,2.99,19.9,21.1,107.2,80.9,11.29,1.293796555055097e-06,0.001953125,p < 0.001 (Sí)
+Base_Jueves,tarde_noche,"3. Día Hábil Base (Tarde–Noche, La Rambla)",10,24.89,1.32,21.94,1.25,11.9,7.8,59.5,54.0,9.66,4.780838139070416e-06,0.001953125,p < 0.001 (Sí)
+Estres_Buses,manana,4. Sobrecarga de Buses (Estación La Cultura),10,69.91,4.14,67.74,2.9,3.1,3.7,334.4,334.7,2.5,0.03378773704462063,0.064453125,p = 0.034 (Sí)
+Base_Jueves,manana,"5. Día Hábil Base (Mañana, hora punta)",10,35.99,2.77,34.23,2.78,4.9,2.4,85.8,90.4,3.26,0.009833107856885686,0.013671875,p = 0.010 (Sí)
+Demanda_Alta,manana,6. Demanda Alta (Saturación generalizada),10,62.22,2.56,59.54,1.8,4.3,3.6,127.7,129.6,5.5,0.00038083935470434863,0.001953125,p < 0.001 (Sí)

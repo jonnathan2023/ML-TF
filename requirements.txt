@@ -1,0 +1,17 @@
+# Dependencias principales del proyecto (compatible con Python 3.10+)
+numpy>=1.26
+pandas>=2.2
+scikit-learn>=1.5
+scipy>=1.13
+matplotlib>=3.8
+joblib>=1.4
+
+# Cuaderno Jupyter e informe reproducible
+nbformat>=5.10
+nbconvert>=7.16
+ipykernel>=6.29
+
+# Microsimulación vehicular (Eclipse SUMO + TraCI)
+eclipse-sumo>=1.20
+traci>=1.20
+sumolib>=1.20
