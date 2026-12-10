@@ -1,8 +1,8 @@
-Modelo,MAE_Test,RMSE_Test,R2_Test,MAPE_Test_pct,MAE_Estres,R2_Estres,MAE_Tunel,MAE_Buses,Hiperparametros
-HistGradientBoosting (LightGBM),11.31,14.52,0.9091,10.08,12.73,0.8015,11.55,13.91,"l2_regularization=1.0, learning_rate=0.05, max_depth=6, max_iter=250, min_samples_leaf=15"
-SVR (RBF),11.64,15.05,0.9024,10.34,13.52,0.7744,13.65,13.39,"C=100.0, epsilon=2.0"
-Random Forest,11.8,15.23,0.9,10.5,12.87,0.7912,12.4,13.33,"max_depth=None, min_samples_leaf=2"
-MLP (Red Neuronal),12.01,15.5,0.8965,10.72,12.91,0.7949,13.29,12.53,"alpha=0.001, hidden_layer_sizes=(128, 64)"
-KNN,12.06,15.67,0.8942,10.65,15.86,0.6958,13.46,18.26,n_neighbors=15
-Árbol de Decisión,12.73,16.38,0.8844,11.31,16.1,0.6721,14.72,17.47,"max_depth=6, min_samples_leaf=5"
-Línea Base (Persistencia t+1 = t),14.38,18.34,0.855,12.76,14.91,0.7221,15.01,14.81,Sin entrenamiento (regla ingenua)
+Modelo,MAE_Test,RMSE_Test,R2_Test,MAPE_Test_pct,MAE_Estres,R2_Estres,MAE_Tunel,MAE_Buses,MAE_Evento,Hiperparametros
+HistGradientBoosting (LightGBM),18.79,24.24,0.9366,6.54,23.39,0.8433,22.13,22.3,25.74,"l2_regularization=0.0, learning_rate=0.05, max_depth=4, max_iter=250, min_samples_leaf=15"
+Random Forest,20.59,26.64,0.9234,7.14,23.89,0.834,23.46,22.8,25.41,"max_depth=10, min_samples_leaf=2"
+SVR (RBF),20.9,27.13,0.9206,7.26,29.26,0.7642,29.3,26.28,32.21,"C=200.0, epsilon=10.0"
+KNN,20.99,27.49,0.9184,7.19,26.93,0.7951,24.54,26.86,29.39,n_neighbors=9
+MLP (Red Neuronal),21.5,27.67,0.9174,7.43,27.36,0.7855,28.4,23.9,29.79,"alpha=0.1, hidden_layer_sizes=(128, 64)"
+Árbol de Decisión,23.35,30.07,0.9024,8.07,26.93,0.7925,26.06,27.2,27.52,"max_depth=6, min_samples_leaf=5"
+Línea Base (Persistencia t+1 = t),24.83,31.84,0.8906,8.72,26.56,0.8014,27.46,26.06,26.16,Sin entrenamiento (regla ingenua)

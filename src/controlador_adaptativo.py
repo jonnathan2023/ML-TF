@@ -322,7 +322,7 @@ def ejecutar_corrida_comparativa(
                         "carga_ucp_lag1": lag1,
                         "carga_ucp_lag2": lag2,
                         "delta_ucp": carga_ucp - lag1,
-                        "ucp_media_15m": (carga_ucp + lag1 + lag2) / 3.0,
+                        "ucp_media_45m": (carga_ucp + lag1 + lag2) / 3.0,
                         "vel_media_kmh": (st["speed_sum"] / n_steps) * 3.6,
                         "ocupacion_pct": st["occ_sum"] / n_steps,
                         "cola_detenidos_med": st["halt_sum"] / n_steps,

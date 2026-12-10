@@ -158,27 +158,19 @@ En esta sección se presentan únicamente los conceptos necesarios para entender
 
 ### 5.1. Comprensión de los Datos: ¿De dónde salen los números reales?
 
-Para no simular con cantidades de vehículos inventadas, tomamos como línea base los conteos reales del **Estudio de Movilidad Urbana del Plan Específico "Javier Prado – San Borja"** (Municipalidad de San Borja e Instituto Metropolitano de Planificación, 2026).
+Para evitar trabajar con volúmenes inventados o suposiciones genéricas, buscamos información pública real del cruce y encontramos el **Estudio de Movilidad Urbana del Plan Específico "Javier Prado - San Borja"** (Municipalidad de San Borja e Instituto Metropolitano de Planificación, 2026). Este documento incluye conteos vehiculares de campo levantados el **jueves 18 de diciembre de 2025**, registrados en bloques de **15 minutos** durante tres franjas representativas del día:
+- **Mañana (`06:30 a 09:30`):** hora pico registrada de `07:00 a 08:00`.
+- **Mediodía (`12:00 a 15:00`):** hora pico registrada de `12:00 a 13:00`.
+- **Tarde y noche (`17:00 a 20:00`):** hora pico registrada de `18:15 a 19:15`.
 
-En dicho estudio se contaron los vehículos en campo el **jueves 18 de diciembre de 2025**, cada **15 minutos**, durante tres franjas representativas del día:
-- **Mañana (`06:30 – 09:30`)** — hora pico medida: `07:00 – 08:00`
-- **Mediodía (`12:00 – 15:00`)** — hora pico medida: `12:00 – 13:00`
-- **Tarde–Noche (`17:00 – 20:00`)** — hora pico medida: `18:15 – 19:15`
+Contar con este estudio técnico nos aporta dos ventajas clave que elevan mucho el realismo del proyecto:
+1. **Geometría y operación real del cruce:** El documento no solo entrega cantidades de vehículos, sino que describe con precisión la infraestructura real de la esquina: una pista auxiliar en Av. Javier Prado con **2 carriles de uso mixto por sentido**, dos cruces semaforizados unidos por el puente de Av. Aviación, la ubicación de los paraderos del **Corredor Rojo** y de **Av. Aviación** (Estación La Cultura), y las rampas exclusivas hacia el túnel de la Vía Expresa, donde el propio aforo confirma que el **`99.7%`** son autos particulares (sin buses ni motos). Gracias a esto podemos modelar la intersección tal como funciona en la práctica, en lugar de usar un cruce genérico.
+2. **Desglose completo por tipo de vehículo:** Cada intervalo de 15 minutos separa el flujo en autos y camionetas (`AU`), combis (`CR`), microbuses (`MI`), buses grandes (`OM`), camiones (`CA`), motocicletas (`MTL`), bicicletas (`BI`) y otros (`OTRO`). Este nivel de detalle nos permite convertir el conteo bruto a **Unidades de Coche Patrón (UCP)** usando los pesos oficiales del estudio (`auto = 1.00`, `bus = 3.00`, `camión = 2.50`, `moto = 0.75`, reproduciendo sus totales UCP con menos de `0.8%` de diferencia) y simular correctamente el efecto físico de los buses deteniéndose en paraderos y la aceleración más lenta de los camiones.
 
-Los conteos distinguen dos flujos distintos en el sentido Este → Oeste de Av. Javier Prado:
-1. **Pista auxiliar (superficie):** por donde circulan autos, motos, camiones de reparto local y los buses del Corredor Rojo.
-2. **Ingreso al túnel (Vía Expresa):** donde el aforo confirma que el **`99.7%`** son autos particulares (prácticamente sin buses ni motos).
+Además, fijamos una premisa central para todo el trabajo: **para efectos del proyecto asumimos que el sistema únicamente dispone de información vehicular en cortes cada 15 minutos**. Esta condición coincide exactamente con la resolución del estudio oficial de San Borja y refleja un escenario realista y económico para una municipalidad que no cuenta con sensores de alta densidad midiendo segundo a segundo cada carril.
 
-#### Tratamiento de datos y generación del CSV base
-Digitalizamos los 72 registros de 15 minutos del documento oficial al archivo limpio **`data/aforo_oficial_san_borja_15min.csv`**, verificando automáticamente que no falten datos y que todos los totales coincidan al 100% con el informe original.
-
-A partir de las mismas tablas oficiales verificamos los pesos **UCP** que convierten cada tipo de vehículo a "autos equivalentes":
-- **Auto / camioneta:** `1.00`
-- **Bus (Corredor Rojo / Aviación):** `3.00`
-- **Camión de reparto:** `2.50`
-- **Motocicleta:** `0.75`
-
-Con estos pesos reproducimos los valores UCP oficiales del estudio de San Borja con menos de **0.8%** de diferencia.
+#### Digitalización en CSV base y exploración inicial
+Digitalizamos los **72 registros oficiales** de 15 minutos (36 bloques por cada uno de los dos movimientos medidos en Javier Prado sentido Este a Oeste: **Pista Auxiliar** e **Ingreso al Túnel**) en el archivo limpio [`data/aforo_oficial_san_borja_15min.csv`](../data/aforo_oficial_san_borja_15min.csv), verificando automáticamente cero valores faltantes y coincidencia exacta al 100% con los totales del informe original.
 """)
 
     code(r"""
@@ -200,7 +192,7 @@ SUMO_DIR = RAIZ / "sumo"
 if str(SRC_DIR) not in sys.path:
     sys.path.insert(0, str(SRC_DIR))
 
-from aforo_oficial import exportar_csv
+from aforo_oficial import exportar_csv, exportar_dia_continuo_csv
 from simulador_sumo import compilar_red_sumo, ejecutar_simulacion_y_extraer
 
 # Estilo visual limpio para los gráficos del informe
@@ -219,14 +211,17 @@ df_aforo = exportar_csv(csv_oficial)
 
 print(f"CSV oficial generado y verificado: {csv_oficial.relative_to(RAIZ)}")
 print(f"Registros: {len(df_aforo)} intervalos de 15 min | Valores faltantes: {int(df_aforo.isna().sum().sum())}")
+print("\nVista previa (primeras 8 filas de la pista auxiliar de Av. Javier Prado):")
+cols_vista = ["fecha", "movimiento", "hora_inicio", "hora_fin", "periodo", "AU", "OM", "CA", "MTL", "total_15min", "ucp_15min"]
+df_aforo[cols_vista].head(8)
 """)
 
     code(r"""
 # Tabla 1: Resumen de las 3 horas pico reales medidas en San Borja (jueves 18/12/2025)
 horas_pico = [
-    ("Mañana (07:00–08:00)",      ["07:00", "07:15", "07:30", "07:45"]),
-    ("Mediodía (12:00–13:00)",    ["12:00", "12:15", "12:30", "12:45"]),
-    ("Tarde–Noche (18:15–19:15)", ["18:15", "18:30", "18:45", "19:00"]),
+    ("Mañana (07:00 a 08:00)",      ["07:00", "07:15", "07:30", "07:45"]),
+    ("Mediodía (12:00 a 13:00)",    ["12:00", "12:15", "12:30", "12:45"]),
+    ("Tarde y noche (18:15 a 19:15)", ["18:15", "18:30", "18:45", "19:00"]),
 ]
 
 filas_t1 = []
@@ -253,7 +248,7 @@ df_t1
     code(r"""
 # Figura 1: Comparación de volúmenes horarios y composición vehicular en las 3 horas pico reales
 fig, axes = plt.subplots(1, 2, figsize=(13.5, 4.3))
-etiquetas = ["Mañana\n(07:00–08:00)", "Mediodía\n(12:00–13:00)", "Tarde–Noche\n(18:15–19:15)"]
+etiquetas = ["Mañana\n(07:00 a 08:00)", "Mediodía\n(12:00 a 13:00)", "Tarde y noche\n(18:15 a 19:15)"]
 x = np.arange(3)
 w = 0.26
 
@@ -302,8 +297,58 @@ plt.show()
     md(r"""
 **Qué nos dicen estos datos reales (Tabla 1 y Figura 1):**
 - La **carga en UCP** siempre supera al conteo simple de vehículos debido al peso de los buses del Corredor Rojo y los camiones.
-- El comportamiento cambia claramente según la hora: en la **mañana** ocurre la mayor demanda total (`1,683.5 UCP/h`), al **mediodía** las **motos suben casi al 25%** de la pista auxiliar y en la **tarde–noche** los camiones casi desaparecen (`0.9%`).
-- No circulan combis ni microbuses (`0%`) en la pista auxiliar, y el túnel es usado casi exclusivamente por autos particulares (`99.7%`).
+- La mezcla vehicular cambia claramente a lo largo del día: en la **mañana** ocurre la mayor carga (`1,683.5 UCP/h`), al **mediodía** las **motos llegan casi al 25%** de la pista auxiliar y en la **tarde y noche** los camiones prácticamente desaparecen (`0.9%`).
+- No circulan combis ni microbuses (`0%`) por la pista auxiliar, y el túnel es usado casi exclusivamente por autos particulares (`99.7%`).
+
+#### ¿Por qué imputar los dos tramos faltantes para trabajar un día continuo (`06:30 a 20:00`)?
+Una pregunta válida es si convendría quedarnos únicamente con los tres bloques sueltos de 3 horas que trae el documento original. Decidimos **reconstruir la jornada continua de `13.5 horas` (`06:30 a 20:00`, 54 bloques de 15 minutos)** imputando los dos valles no medidos (`09:30 a 12:00` y `15:00 a 17:00`) mediante **interpolación PCHIP** (*Piecewise Cubic Hermite Interpolating Polynomial*) por cuatro razones prácticas y metodológicas:
+1. **No perder las transiciones reales del tráfico:** Si simulamos tres bloques cortos por separado, cada bloque arranca "en frío" (con las calles vacías) y se cortan justo las horas donde el tráfico baja de la punta mañana al valle o sube de la tarde hacia la punta noche. Es precisamente en esas rampas de cambio entre bloques de 15 minutos donde un semáforo reactivo se queda atrasado y el modelo predictivo demuestra su valor.
+2. **Preservar el 100% de los datos oficiales sin distorsiones:** La interpolación PCHIP es un método estándar de series temporales que garantiza curvas suaves, monótonas y sin valores negativos ni rebotes artificiales. Los **72 conteos oficiales** permanecen exactamente intactos (`fuente_dato = "aforo_oficial"`), y solo los **36 bloques intermedios** se completan y quedan claramente etiquetados (`fuente_dato = "imputado_pchip"`).
+3. **Ordenar los experimentos y evitar escenarios fragmentados:** Unificar la jornada elimina la división artificial entre "mañana", "mediodía" y "tarde/noche" como escenarios aislados. Así cada tipo de día se simula como un bloque completo comparable y, cuando queremos contrastar una tarde fluida frente a una tarde congestionada, simplemente evaluamos ese subconjunto horario dentro del mismo día.
+4. **Simular eventos atípicos realistas y proyectar a un año sin cortes:** Con una jornada continua de 13.5 horas podemos insertar incidentes realistas de 4 a 6 horas (con su inicio, pico y recuperación gradual) y extrapolar los ahorros diarios de espera y $\text{CO}_2$ a un año completo de manera directa.
+""")
+
+    code(r"""
+# Generación del CSV continuo de día completo (06:30 a 20:00, 54 bloques de 15 min por movimiento)
+csv_continuo = DATA_DIR / "aforo_dia_continuo_15min.csv"
+df_dia_continuo = exportar_dia_continuo_csv(csv_continuo)
+
+m1_cont = df_dia_continuo[df_dia_continuo["movimiento"] == "MOV1_AUXILIAR_JP_EO"].sort_values("minuto_dia")
+m2_cont = df_dia_continuo[df_dia_continuo["movimiento"] == "MOV2_TUNEL_JP_EO"].sort_values("minuto_dia")
+
+print(f"CSV continuo generado y verificado: {csv_continuo.relative_to(RAIZ)}")
+print(f"Total filas: {len(df_dia_continuo)} ({len(m1_cont)} bloques continuos x 2 movimientos) | "
+      f"Oficiales: {(df_dia_continuo['fuente_dato']=='aforo_oficial').sum()} | "
+      f"Imputados PCHIP: {(df_dia_continuo['fuente_dato']=='imputado_pchip').sum()}")
+
+# Figura 1B: Curva diurna continua (06:30 a 20:00) distinguiendo tramos oficiales vs. imputados PCHIP
+fig, ax = plt.subplots(figsize=(13.2, 4.2))
+x_idx = np.arange(len(m1_cont))
+horas_lbl = m1_cont["hora_inicio"].tolist()
+
+# Sombreado suave de los dos valles imputados (09:30-12:00 y 15:00-17:00)
+ax.axvspan(11.5, 21.5, color="#f28e2b", alpha=0.12, label="Valles imputados con PCHIP (09:30-12:00 y 15:00-17:00)")
+ax.axvspan(33.5, 41.5, color="#f28e2b", alpha=0.12)
+
+ax.plot(x_idx, m1_cont["ucp_15min"].values, color="#e15759", lw=2.2, label="Auxiliar Javier Prado (UCP / 15 min)")
+ax.plot(x_idx, m1_cont["total_15min"].values, color="#4e79a7", lw=1.8, ls="--", label="Auxiliar Javier Prado (veh / 15 min)")
+ax.plot(x_idx, m2_cont["total_15min"].values, color="#59a14f", lw=1.8, label="Ingreso Túnel Vía Expresa (veh / 15 min)")
+
+# Marcar con puntos sólidos los registros 100% medidos en campo
+mask_of = (m1_cont["fuente_dato"] == "aforo_oficial").values
+ax.scatter(x_idx[mask_of], m1_cont["ucp_15min"].values[mask_of], color="#e15759", s=22, zorder=4)
+ax.scatter(x_idx[mask_of], m2_cont["total_15min"].values[mask_of], color="#59a14f", s=18, zorder=4)
+
+ticks = list(range(0, len(horas_lbl), 4))
+ax.set_xticks(ticks)
+ax.set_xticklabels([horas_lbl[i] for i in ticks])
+ax.set_xlabel("Hora del día (bloques continuos de 15 minutos)")
+ax.set_ylabel("Unidades por bloque de 15 min")
+ax.set_title("Figura 2. Reconstrucción de la jornada continua (06:30 a 20:00) conservando al 100% los aforos oficiales",
+             fontweight="bold")
+ax.legend(loc="upper right", fontsize=8.5, frameon=True)
+plt.tight_layout()
+plt.show()
 """)
 
     # =========================================================================
@@ -312,153 +357,154 @@ plt.show()
     md(r"""
 ### 5.2. Construcción de la Simulación Base en SUMO
 
-Con los datos reales verificados, replicamos la intersección **Av. Javier Prado Este con Av. Aviación** en el simulador **SUMO** ([`src/simulador_sumo.py`](../src/simulador_sumo.py)), cuidando únicamente las características físicas que afectan el tráfico real del cruce:
+Con los datos continuos de jornada completa (`06:30 a 20:00`) listos, replicamos la intersección **Av. Javier Prado Este con Av. Aviación** en el simulador **SUMO** ([`src/simulador_sumo.py`](../src/simulador_sumo.py)), cuidando los detalles físicos que realmente gobiernan el comportamiento del cruce:
 
-1. **Geometría fiel del cruce:** Dos intersecciones semaforizadas conectadas por el puente sobre Javier Prado (`120 m`). La pista auxiliar de Javier Prado tiene **2 carriles por sentido** (como indica el estudio oficial), y las rampas del túnel están habilitadas **solo para autos y camionetas**.
-2. **Transporte público y paraderos reales:** Incluimos los buses del Corredor Rojo con paradas en **La Rambla** y **Teatro Nacional**, y los buses de Av. Aviación con paradas en **Estación La Cultura** y **Paradero Tambo**, ya que estas detenciones frenan el carril derecho igual que en la realidad.
-3. **Semáforo base (situación actual):** Ambos cruces operan con **tiempos fijos** (`42 s` de luz verde por avenida + `3 s` de amarillo, ciclo de `90 s`). Este funcionamiento sirve como nuestra referencia para medir después cuánto mejora el semáforo adaptativo.
-4. **Llegadas aleatorias (Proceso de Poisson):** Usamos los volúmenes reales de cada 15 minutos, pero haciendo que los carros lleguen con intervalos aleatorios en lugar de entrar cada $X$ segundos exactos. Así cada corrida (con distinta semilla) representa un día realista distinto respetando el promedio oficial.
-5. **Sensores virtuales para el modelo de Machine Learning:** Registramos cada **5 minutos** las variables necesarias para predecir la congestión futura en la siguiente etapa: conteo de cada tipo de vehículo, **carga ponderada (UCP)**, **velocidad promedio (km/h)**, **ocupación de la pista (%)**, **autos detenidos en cola** y estado del puente interior, además de las **emisiones de $\text{CO}_2$** y el **tiempo de espera** individual de cada vehículo.
+1. **Geometría fiel del cruce:** Dos intersecciones semaforizadas conectadas por el puente sobre Javier Prado (`120 m`). La pista auxiliar de Javier Prado tiene **2 carriles por sentido** (tal como indica el estudio municipal), y las rampas hacia el túnel de la Vía Expresa están restringidas **solo para autos y camionetas**.
+2. **Transporte público y paraderos reales:** Incluimos los buses del Corredor Rojo con paradas en **La Rambla** y **Teatro Nacional**, y los buses de Av. Aviación con paradas en **Estación La Cultura** y **Paradero Tambo**, porque esas detenciones frenan el carril derecho exactamente como sucede en la calle.
+3. **Semáforo base (situación actual):** Ambos cruces operan sincronizados con **tiempos fijos** (`42 s` de luz verde por avenida y `3 s` de amarillo, ciclo total de `90 s`). Este es nuestro punto de referencia para medir después cuánto aporta primero la regla adaptativa y luego el *Machine Learning*.
+4. **Jornada continua de 13.5 horas con llegadas aleatorias (Proceso de Poisson):** Alimentamos SUMO con los 54 bloques continuos de 15 minutos del archivo `aforo_dia_continuo_15min.csv`, convirtiendo cada conteo en llegadas aleatorias (proceso de Poisson) y variando suavemente la proporción entre sentidos a lo largo del día. Así cada semilla representa un día completo realista con ráfagas distintas, sin cortes artificiales entre mañana, mediodía y noche.
+5. **Sensores virtuales cada 15 minutos:** En consistencia con la premisa del proyecto, extraemos mediciones agregadas cada **15 minutos (`900 s`)** en los cuatro accesos principales: conteo por tipo de vehículo, **carga ponderada (UCP)**, **velocidad promedio (km/h)**, **ocupación de la pista (%)**, **autos detenidos en cola** y estado del puente central, además de las **emisiones de $\text{CO}_2$** y el **tiempo de espera** individual de cada vehículo.
 """)
 
     code(r"""
-# Compilación de la red SUMO y carga/ejecución de las 9 horas simuladas del jueves (semilla 42)
+# Compilación de la red SUMO y carga/ejecución del día continuo base (13.5 h, 06:30 a 20:00, semilla 42)
 net_path = compilar_red_sumo(SUMO_DIR)
 
 RECORRER_SUMO = False  # Cambiar a True si se desea ejecutar nuevamente SUMO desde cero
-csv_sim_base = DATA_DIR / "simulacion_base_jueves_5min.csv"
-trip_paths = {
-    per: SUMO_DIR / "salidas" / f"tripinfo_jueves_{per}_s42.xml"
-    for per in ["manana", "mediodia", "tarde_noche"]
-}
+csv_sim_base = DATA_DIR / "simulacion_base_jueves_15min.csv"
+trip_base_path = SUMO_DIR / "salidas" / "tripinfo_base_jueves_dia_completo_s42.xml"
 
-if RECORRER_SUMO or not csv_sim_base.exists() or not all(p.exists() for p in trip_paths.values()):
-    ventanas_lista, viajes_lista = [], []
-    for per in ["manana", "mediodia", "tarde_noche"]:
-        df_v, df_t = ejecutar_simulacion_y_extraer(
-            dir_sumo=SUMO_DIR,
-            df_aforo=df_aforo,
-            periodo=per,
-            dia_semana="Jueves",
-            semilla=42,
-            ventana_s=300,
-            usar_gui=False,
-        )
-        df_t["periodo"] = per
-        ventanas_lista.append(df_v)
-        viajes_lista.append(df_t)
-    df_sim_base = pd.concat(ventanas_lista, ignore_index=True)
-    df_viajes_base = pd.concat(viajes_lista, ignore_index=True)
+if RECORRER_SUMO or not csv_sim_base.exists() or not trip_base_path.exists():
+    df_sim_base, df_viajes_base = ejecutar_simulacion_y_extraer(
+        dir_sumo=SUMO_DIR,
+        df_aforo=df_dia_continuo,
+        periodo="dia_completo",
+        dia_semana="Base_Jueves",
+        semilla=42,
+        ventana_s=900,
+        usar_gui=False,
+        modo_rapido_paralelo=True,
+    )
     df_sim_base.to_csv(csv_sim_base, index=False, encoding="utf-8")
 else:
     df_sim_base = pd.read_csv(csv_sim_base)
+    root = ET.parse(trip_base_path).getroot()
     viajes_lista = []
-    for per, tp in trip_paths.items():
-        root = ET.parse(tp).getroot()
-        for t in root.findall("tripinfo"):
-            em = t.find("emissions")
-            viajes_lista.append({
-                "periodo": per,
-                "id": t.attrib["id"],
-                "vType": t.attrib["vType"],
-                "depart": float(t.attrib["depart"]),
-                "duration": float(t.attrib["duration"]),
-                "waitingTime": float(t.attrib["waitingTime"]),
-                "timeLoss": float(t.attrib["timeLoss"]),
-                "CO2_mg": float(em.attrib.get("CO2_abs", 0.0)) if em is not None else 0.0,
-                "fuel_mg": float(em.attrib.get("fuel_abs", 0.0)) if em is not None else 0.0,
-            })
+    for t in root.findall("tripinfo"):
+        em = t.find("emissions")
+        viajes_lista.append({
+            "id": t.attrib["id"],
+            "vType": t.attrib["vType"],
+            "depart": float(t.attrib["depart"]),
+            "duration": float(t.attrib["duration"]),
+            "waitingTime": float(t.attrib["waitingTime"]),
+            "timeLoss": float(t.attrib["timeLoss"]),
+            "CO2_mg": float(em.attrib.get("CO2_abs", 0.0)) if em is not None else 0.0,
+            "fuel_mg": float(em.attrib.get("fuel_abs", 0.0)) if em is not None else 0.0,
+        })
     df_viajes_base = pd.DataFrame(viajes_lista)
 
-# Nombres claros en español para presentar accesos y periodos
+# Etiquetar franja horaria de salida para análisis por sub-periodos dentro del día continuo
+df_viajes_base["periodo"] = pd.cut(
+    df_viajes_base["depart"],
+    bins=[-1, 10800, 19800, 30600, 37800, 100000],
+    labels=["manana", "valle_manana", "mediodia", "valle_tarde", "tarde_noche"],
+).astype(str)
+
+# Nombres claros en español para presentar los 4 accesos principales
 NOMBRES_ACCESO = {
     "JP_BAJA_EO": "Javier Prado (E→O, Teatro)",
     "JP_SUBE_OE": "Javier Prado (O→E, Rambla)",
     "AVI_IZQ_OE": "Av. Aviación (O→E, Cultura)",
     "AVI_DER_EO": "Av. Aviación (E→O, Tambo)",
 }
-NOMBRES_PERIODO = {
-    "manana": "Mañana (06:30–09:30)",
-    "mediodia": "Mediodía (12:00–15:00)",
-    "tarde_noche": "Tarde–Noche (17:00–20:00)",
-}
+orden_accesos = list(NOMBRES_ACCESO.values())
 
 df_sim_4acc = df_sim_base[df_sim_base["acceso"].isin(NOMBRES_ACCESO)].copy()
 df_sim_4acc["Acceso"] = df_sim_4acc["acceso"].map(NOMBRES_ACCESO)
-df_sim_4acc["Franja"] = df_sim_4acc["periodo"].map(NOMBRES_PERIODO)
 
-print(f"Simulación base lista: {len(df_viajes_base):,} vehículos simulados en 9 horas (jueves, semáforo tiempo fijo)")
-print(f"Archivo de mediciones cada 5 min: {csv_sim_base.relative_to(RAIZ)} ({len(df_sim_base)} registros)")
+print(f"Simulación base lista: {len(df_viajes_base):,} vehículos en 13.5 horas continuas (06:30 a 20:00, Semáforo Tiempo Fijo)")
+print(f"Espera media global: {df_viajes_base['waitingTime'].mean():.2f} s | "
+      f"Demora media: {df_viajes_base['timeLoss'].mean():.2f} s | "
+      f"Emisiones totales: {df_viajes_base['CO2_mg'].sum() / 1e6:.1f} kg de CO2")
+print(f"Archivo de mediciones cada 15 min: {csv_sim_base.relative_to(RAIZ)} ({len(df_sim_base)} registros)")
 """)
 
     code(r"""
-# Tabla 2: Comportamiento promedio de los 4 accesos principales en la simulación base (cada 5 min)
-orden_franjas = list(NOMBRES_PERIODO.values())
-orden_accesos = list(NOMBRES_ACCESO.values())
-
+# Tabla 2: Resumen consolidado de los 4 accesos en la jornada continua (06:30 a 20:00, cortes cada 15 min)
 tabla2 = (
-    df_sim_4acc.groupby(["Franja", "Acceso"])[
-        ["n_total", "carga_ucp", "vel_media_kmh", "ocupacion_pct", "cola_detenidos_med"]
-    ]
-    .mean()
+    df_sim_4acc.groupby("Acceso")
+    .agg(
+        veh_15m=("n_total", "mean"),
+        ucp_med=("carga_ucp", "mean"),
+        ucp_max=("carga_ucp", "max"),
+        vel_med=("vel_media_kmh", "mean"),
+        vel_min=("vel_media_kmh", "min"),
+        ocup_med=("ocupacion_pct", "mean"),
+        cola_med=("cola_detenidos_med", "mean"),
+    )
+    .reindex(orden_accesos)
     .round(1)
     .rename(columns={
-        "n_total": "Vehículos / 5 min",
-        "carga_ucp": "Carga (UCP / 5 min)",
-        "vel_media_kmh": "Velocidad (km/h)",
-        "ocupacion_pct": "Ocupación pista (%)",
-        "cola_detenidos_med": "Autos en cola (prom.)",
+        "veh_15m": "Vehículos / 15 min",
+        "ucp_med": "Carga media (UCP/15m)",
+        "ucp_max": "Carga pico (UCP/15m)",
+        "vel_med": "Velocidad media (km/h)",
+        "vel_min": "Velocidad mín. (km/h)",
+        "ocup_med": "Ocupación pista (%)",
+        "cola_med": "Autos en cola (prom.)",
     })
-    .reindex(pd.MultiIndex.from_product([orden_franjas, orden_accesos], names=["Franja", "Acceso"]))
 )
-print("Tabla 2. Estado promedio de los 4 accesos principales en la simulación base (Semáforo Tiempo Fijo)")
+print("Tabla 2. Comportamiento de los 4 accesos en el día continuo base (13.5 h, Semáforo Tiempo Fijo)")
 tabla2
 """)
 
     code(r"""
-# Figura 2: Carga UCP promedio y Velocidad promedio por avenida y franja horaria (fácil de leer)
-piv_ucp = df_sim_4acc.pivot_table(index="Acceso", columns="Franja", values="carga_ucp", aggfunc="mean").loc[orden_accesos, orden_franjas]
-piv_vel = df_sim_4acc.pivot_table(index="Acceso", columns="Franja", values="vel_media_kmh", aggfunc="mean").loc[orden_accesos, orden_franjas]
+# Figura 3: Evolución continua de Carga UCP y Velocidad cada 15 min a lo largo del día (06:30 a 20:00)
+piv_ucp = df_sim_4acc.pivot_table(index="hora_reloj", columns="Acceso", values="carga_ucp", aggfunc="mean")[orden_accesos]
+piv_vel = df_sim_4acc.pivot_table(index="hora_reloj", columns="Acceso", values="vel_media_kmh", aggfunc="mean")[orden_accesos]
 
-fig, axes = plt.subplots(1, 2, figsize=(14, 4.4))
-colores_f = ["#e15759", "#76b7b2", "#f28e2b"]
-x = np.arange(len(orden_accesos))
-w = 0.25
+fig, axes = plt.subplots(1, 2, figsize=(14.2, 4.5), sharex=True)
+colores_acc = {
+    "Javier Prado (E→O, Teatro)":  "#e15759",
+    "Javier Prado (O→E, Rambla)":  "#4e79a7",
+    "Av. Aviación (O→E, Cultura)": "#59a14f",
+    "Av. Aviación (E→O, Tambo)":   "#f28e2b",
+}
+x_idx = np.arange(len(piv_ucp))
+horas_x = piv_ucp.index.tolist()
+ticks = list(range(0, len(horas_x), 6))
 
-for i, (franja, color) in enumerate(zip(orden_franjas, colores_f)):
-    offset = (i - 1) * w
-    b_ucp = axes[0].bar(x + offset, piv_ucp[franja], width=w, label=franja, color=color)
-    b_vel = axes[1].bar(x + offset, piv_vel[franja], width=w, label=franja, color=color)
-    for bar in b_ucp:
-        axes[0].text(bar.get_x() + bar.get_width() / 2, bar.get_height() + 2.5,
-                     f"{bar.get_height():.0f}", ha="center", fontsize=7.5, fontweight="bold")
-    for bar in b_vel:
-        axes[1].text(bar.get_x() + bar.get_width() / 2, bar.get_height() + 0.5,
-                     f"{bar.get_height():.1f}", ha="center", fontsize=7.5, fontweight="bold")
+for acc in orden_accesos:
+    axes[0].plot(x_idx, piv_ucp[acc].values, lw=2.0, label=acc, color=colores_acc[acc])
+    axes[1].plot(x_idx, piv_vel[acc].values, lw=2.0, label=acc, color=colores_acc[acc])
+
+axes[0].set_ylabel("Carga vehicular (UCP cada 15 min)")
+axes[0].set_title("A. Evolución de la carga UCP por acceso", fontweight="bold")
+axes[0].legend(fontsize=8.2, frameon=True, loc="upper right")
+
+axes[1].axhline(20.0, color="#666666", ls=":", lw=1.2, label="Umbral congestión (20 km/h)")
+axes[1].set_ylabel("Velocidad promedio (km/h)")
+axes[1].set_ylim(8, 38)
+axes[1].set_title("B. Caída de velocidad bajo Semáforo Tiempo Fijo", fontweight="bold")
+axes[1].legend(fontsize=8.2, frameon=True, loc="lower right")
 
 for ax in axes:
-    ax.set_xticks(x)
-    ax.set_xticklabels([a.replace(" (", "\n(") for a in orden_accesos], fontsize=8.5)
+    ax.set_xticks(ticks)
+    ax.set_xticklabels([horas_x[i] for i in ticks])
+    ax.set_xlabel("Hora del día (bloques de 15 min)")
 
-axes[0].set_ylabel("Carga promedio (UCP cada 5 min)")
-axes[0].set_ylim(0, piv_ucp.values.max() * 1.18)
-axes[0].set_title("A. ¿Qué avenida recibe más carga en cada franja?", fontweight="bold")
-axes[0].legend(fontsize=8, frameon=True)
-
-axes[1].set_ylabel("Velocidad promedio (km/h)")
-axes[1].set_ylim(0, 38)
-axes[1].set_title("B. ¿Dónde cae más la velocidad bajo tiempo fijo?", fontweight="bold")
-
-fig.suptitle("Figura 2. Desbalance entre avenidas en la simulación base (Semáforo Tiempo Fijo — Jueves)",
+fig.suptitle("Figura 3. Desbalance horario entre accesos en la simulación base continua (Jueves, Tiempo Fijo)",
              fontsize=11.5, fontweight="bold")
 plt.tight_layout()
 plt.show()
 """)
 
     md(r"""
-**Qué confirma la simulación base (Tabla 2 y Figura 2):**
-- **En la mañana**, la mayor presión recae sobre **Javier Prado (E→O)** y **Av. Aviación (E→O)**, donde la velocidad promedio cae a `17.3` y `20.5 km/h` y se forman las colas más largas (`8.3` y `11.5` vehículos detenidos en promedio), mientras los otros dos accesos circulan cerca de `30 km/h`.
-- **En la tarde–noche**, la presión se invierte hacia **Javier Prado (O→E, lado La Rambla)** (`154.8 UCP / 5 min`), evidenciando por qué un semáforo de tiempos fijos resulta ineficiente al repartir siempre los mismos segundos de luz verde.
+**Qué confirma la simulación base continua (Tabla 2 y Figura 3):**
+- **Fuerte desbalance en la punta mañana (`07:00 a 08:30`):** la presión se concentra en **Javier Prado (E→O)** (`410.3 UCP/15 min`, velocidad cayendo a `14.6 km/h` con `9.9` vehículos en cola) y **Av. Aviación (E→O)** (`511.0 UCP/15 min`, `15.1 km/h` y `15.7` vehículos en cola), mientras los sentidos opuestos circulan con fluidez cerca de `29 km/h`.
+- **Valle real a media mañana (`09:30 a 12:00`):** la demanda baja en los cuatro accesos y todas las velocidades se recuperan por encima de `25 km/h`, momento en el que un ciclo fijo largo de `90 s` hace esperar de más frente a pistas despejadas.
+- **Inversión de sentidos en la tarde y noche (`17:30 a 19:30`):** el protagonismo cambia hacia **Javier Prado (O→E, lado La Rambla)** (`414.9 UCP/15 min`, `11.0` vehículos en cola) y **Av. Aviación (O→E, Cultura)** (`368.1 UCP/15 min`), confirmando de forma visual por qué un semáforo con tiempos rígidos queda desfasado durante casi toda la jornada.
 
 ---
 
@@ -466,43 +512,41 @@ plt.show()
 
 #### 5.3.1. ¿Qué predice exactamente nuestro modelo? (Variable objetivo y Persistencia)
 
-Antes de comparar algoritmos, dejamos clara la tarea exacta de predicción:
-- **Variable objetivo (*target* $y$):** Queremos predecir la **carga vehicular en UCP que llegará a cada acceso en el siguiente bloque de 5 minutos ($t + 5\text{ min}$)**, usando únicamente las mediciones disponibles hasta el bloque actual ($t$). Anticipar esos 5 minutos le da margen al semáforo para ajustar sus tiempos *antes* de que se forme el cuello de botella.
-- **Punto de referencia ingenuo (*Persistencia*):** Para comprobar si el *Machine Learning* realmente aporta valor, comparamos todos los modelos contra la regla más simple posible: **suponer que el tráfico no va a cambiar** y que en los próximos 5 minutos seguirá llegando exactamente la misma carga UCP que en el bloque actual ($\hat{y}_{t+5\text{ min}} = y_t$). Si un modelo no logra superar a la persistencia, no justifica su uso.
+Antes de probar algoritmos, conviene dejar bien clara cuál es la tarea de predicción que le estamos pidiendo al modelo:
+- **Variable objetivo (*target* $y$):** Predecir la **carga vehicular en UCP que llegará a cada acceso en el siguiente bloque de 15 minutos ($t + 15\text{ min}$)**, usando solo la información que los sensores ya registraron hasta el cierre del bloque actual ($t$). Como la data oficial viene en cortes cada 15 minutos, trabajar con ese mismo horizonte nos permite adelantarle al semáforo cómo viene el próximo cuarto de hora antes de que se forme el cuello de botella.
+- **Punto de referencia simple (*Persistencia*):** Para saber si el *Machine Learning* realmente suma valor y no es un adorno, comparamos todos los modelos contra la regla más básica posible: **asumir que el tráfico no va a cambiar** y que en los próximos 15 minutos llegará exactamente la misma carga UCP que en los últimos 15 ($\hat{y}_{t+15\text{ min}} = y_t$). Si un modelo no le gana a esa regla ingenua, no tiene sentido usarlo.
 
-#### 5.3.2. Escenarios simulados sin inventar aforos inexistentes
+#### 5.3.2. Escenarios simulados: días cotidianos e imprevistos reales de San Borja
 
-El estudio oficial de San Borja provee conteos exactos para un **jueves hábil**, que tomamos como nuestro **Escenario Base (caso esperado)**. Para que los modelos aprendan a responder ante tráfico ligero, normal y congestionado —sin fingir que tenemos conteos reales de los 7 días de la semana—, generamos **58 simulaciones estocásticas en SUMO** (`174 horas` simuladas con distintas semillas de Poisson), separadas en dos grupos:
+El estudio oficial de San Borja nos da el comportamiento real de un **jueves hábil**, que usamos como nuestro **Escenario Base**. El problema es que un semáforo en la calle no vive todos los días el mismo jueves idéntico: hay fines de semana tranquilos, viernes de quincena donde todo se traba y días atípicos en los que pasa algún imprevisto en el cruce.
 
-1. **Escenarios cotidianos (Entrenamiento y Prueba Estándar):**
-   - **Día Hábil Base (Jueves oficial):** Conteos exactos de campo en `Mañana`, `Mediodía` y `Tarde–Noche`.
-   - **Demanda Baja (día fluido, p. ej. fin de semana o feriado):** Patrón urbano realista donde bajan fuerte los autos y motos (`0.60×`) y casi desaparecen los camiones (`0.30×`), mientras el transporte público baja menos (`0.75×`) y las paradas en paraderos son más rápidas (`-35%`).
-   - **Demanda Alta (día de congestión intensa, p. ej. viernes o quincena):** Mayor carga en Javier Prado (`1.16–1.18×`) y Av. Aviación (`1.12×`), ligera subida de buses (`1.05×`) y paradas más lentas en paraderos (`+25%`).
+Para entrenar y probar los modelos sin inventar aforos ficticios de los 7 días de la semana, generamos en SUMO **24 jornadas continuas completas** (de `06:30 a 20:00`, `13.5 horas` cada una, sumando **`324 horas` simuladas** con distintas semillas aleatorias de Poisson), divididas en dos bloques bien separados:
 
-2. **Escenarios de Estrés atípicos (NUNCA vistos en entrenamiento — diseñados para poner a prueba al sistema ante imprevistos reales de San Borja):**
-   - **Desvío por incidente en el Túnel de Javier Prado (ola asimétrica súbita):**  
-     *Qué ocurre en la realidad:* En el paso a desnivel (túnel) de Javier Prado es frecuente que un vehículo averiado o un choque obligue a desviar el flujo subterráneo hacia la vía auxiliar de superficie.  
-     *Cómo se modela en SUMO:* Partiendo de la mañana real (`06:30–09:30`), durante un bloque central de **90 minutos (`07:15–08:45`)** desviamos el `85%` de los autos del túnel (`~315 autos/h` adicionales) hacia la pista auxiliar de Javier Prado (`E→O`), mientras Av. Aviación mantiene su flujo normal.  
-     *Qué pone a prueba:* Verifica si el modelo de *Machine Learning* detecta una subida brusca que **no corresponde a la hora habitual del reloj**, y si el semáforo adaptativo logra redirigir luz verde a tiempo hacia Javier Prado.
-   - **Sobrecarga de buses en Estación La Cultura y Corredor Rojo (prueba de fuego del UCP):**  
-     *Qué ocurre en la realidad:* En picos de transferencia con la Línea 1 del Metro (Estación La Cultura) o retrasos del Corredor Rojo, los buses se acumulan en los paraderos y las paradas para subir y bajar pasajeros se prolongan casi al doble.  
-     *Cómo se modela en SUMO:* Sobre la mañana real, incrementamos en **`+45%`** la llegada de buses (Corredor Rojo y Av. Aviación) y aumentamos en **`+75%`** la duración de parada en los 4 paraderos (`~42 s` por bus en vez de `24 s`), manteniendo sin cambios la cantidad de autos y motos.  
-     *Qué pone a prueba:* Justifica directamente el uso de **Unidades de Coche Patrón (UCP)** frente a un conteo simple de carros, ya que pocos vehículos adicionales de gran tamaño (`α = 3.0`) bastan para disparar la carga real y bloquear el carril derecho.
+1. **Los 3 escenarios cotidianos (usados en Entrenamiento y Prueba Estándar):**
+   - **Día Hábil Base (`Base_Jueves`):** Es tal cual la jornada reconstruida del jueves oficial (`1.00×` en todos los accesos, tipos de vehículos y tiempos en paradero). Representa un día laboral normal en el cruce.
+   - **Demanda Baja (`Demanda_Baja`):** Simula un día tranquilo, como un domingo o feriado. En Lima esos días bajan bastante los autos particulares y las motos (`auto = 0.60×`, `moto = 0.60×`) y casi no circulan camiones de carga (`camion = 0.30×`), mientras el transporte público sigue pasando aunque con menos frecuencia (`bus = 0.75×`) y sube/baja pasajeros mucho más rápido (`dur_paradero_mult = 0.65×`, o sea `-35%` de tiempo detenido en paradero).
+   - **Demanda Alta (`Demanda_Alta`):** Simula un día pesado, como un viernes de fin de mes o quincena. Aquí recargamos el flujo en los cuatro accesos (`jp_baja = 1.16×`, `jp_sube = 1.18×`, `avi_izq = 1.12×`, `avi_der = 1.12×`), aumentamos ligeramente los buses (`bus = 1.05×`, `camion = 0.95×`) y hacemos que los paraderos demoren más por la mayor cantidad de pasajeros (`dur_paradero_mult = 1.25×`, `+25%`).
+
+2. **Los 3 escenarios de Estrés atípicos (NUNCA vistos en entrenamiento, solo para poner a prueba al modelo ante imprevistos):**
+   En los tres casos el día arranca exactamente igual a un jueves normal (`1.00×`), y en una franja concreta de `4 a 6 horas` se activa un problema real de la zona:
+   - **Desvío por incidente en el Túnel de Javier Prado (`Estres_Tunel`):** Cualquiera que pase por Javier Prado sabe que, si un carro se malogra o choca dentro del túnel, desvían todo ese tráfico hacia la vía auxiliar de arriba. En SUMO activamos este desvío durante **4 horas de la mañana (`07:30 a 11:30`, bloques `4` al `19`)**, redirigiendo el **`85%` de los autos del túnel (Movimiento 2)** hacia la vía auxiliar `JP E→O`, mientras Av. Aviación sigue normal. Esto prueba si el modelo capta una subida brusca que no corresponde a la hora habitual del reloj.
+   - **Sobrecarga de buses en Estación La Cultura y Corredor Rojo (`Estres_Buses`):** En tardes de alta demanda de transferencia con el Metro (Estación La Cultura), los buses se acumulan en los paraderos y bloquean el carril derecho. En SUMO activamos esta contingencia durante **6 horas (`14:00 a 20:00`, bloques `30` al `53`)**, subiendo en **`+45%`** la llegada de buses (`bus = 1.45×`) y alargando **`+75%`** el tiempo que se quedan detenidos en los paraderos (`dur_paradero_mult = 1.75×`, pasando de ~`24 s` a ~`42 s`), sin tocar el número de autos ni motos. Es la prueba directa de por qué ponderamos en UCP ($\alpha_{\text{bus}} = 3.0$).
+   - **Evento masivo en la zona cultural / comercial (`Estres_Evento_SanBorja`):** A pocos metros del cruce están el Gran Teatro Nacional, la Biblioteca Nacional y el C.C. La Rambla. Cuando hay concierto, feria o campaña comercial fuerte por la tarde y noche, entra una ola grande de autos y taxis por Av. Aviación y hacia La Rambla. En SUMO lo modelamos durante **5 horas (`15:00 a 20:00`, bloques `34` al `53`)**, subiendo **`+40%`** ambos sentidos de Av. Aviación (`avi_izq = 1.40×`, `avi_der = 1.40×`), **`+35%`** Javier Prado sentido La Rambla (`jp_sube = 1.35×`) y **`+25%`** el tiempo en paraderos (`dur_paradero_mult = 1.25×`).
 
 #### 5.3.3. Variables predictoras y muestra real del dataset (CRISP-DM)
 
-La preparación de datos ([`src/modelos_ml.py`](../src/modelos_ml.py)) verificó **0 valores nulos**, **0 duplicados** y **0 valores negativos** en las `8,352` ventanas de 5 minutos de los 4 accesos principales, obteniéndose **`7,656` registros supervisados** tras construir el historial reciente (últimos 10 min) y el objetivo futuro (`t + 5 min`).
+La fase de preparación de datos ([`src/modelos_ml.py`](../src/modelos_ml.py)) auditó las `5,184` observaciones de bloques de 15 minutos en los 4 accesos controlados por semáforo (`24 jornadas × 54 bloques × 4 accesos`) y verificó **0 valores nulos**, **0 duplicados** y **0 valores negativos**. Al construir el historial reciente (2 bloques previos) y la variable objetivo del bloque siguiente (`t + 15 min`), quedaron **`4,896` registros supervisados** listos para entrenar y evaluar:
 
-- **Variables predictoras ($X$, observables en tiempo $t$):** Carga UCP actual y de los 2 bloques previos (`hace 5 min` y `hace 10 min`), cambio inmediato (`tendencia`), promedio de los últimos 15 min, velocidad promedio, ocupación de pista, autos detenidos en cola, espera acumulada, cantidad de vehículos, buses y motos, proporción de vehículos pesados, ocupación del puente central, carga UCP acercándose aguas arriba por Javier Prado, hora del día (codificada en seno/coseno) e indicador del acceso.
-- **Sin fuga de información:** Ningún modelo recibe el nombre del escenario (en la calle real, el semáforo solo ve sensores). Además, la división se hace por **semillas completas**: semillas `1–4` para **Entrenamiento** (`4,752` filas, con validación cruzada agrupada por semilla), semillas `101–102` para **Prueba Estándar** (`2,376` filas) y semillas `201–202` para **Prueba de Estrés** (`528` filas).
+- **Variables predictoras ($X$, disponibles al cerrar el bloque $t$):** Carga UCP actual y de los 2 bloques anteriores (`hace 15 min` y `hace 30 min`), variación inmediata (`delta_ucp`), promedio móvil de los últimos 45 min (`ucp_media_45m`), velocidad promedio, porcentaje de ocupación de pista, autos detenidos en cola, espera acumulada, cantidad de vehículos, buses y motos, proporción de pesados, ocupación del puente central, carga UCP entrando en el tramo previo antes del cruce (aguas arriba) por Javier Prado, hora del día codificada en seno y coseno (`hora_sin`, `hora_cos`) y el identificador del acceso.
+- **Partición estricta por semillas completas (sin fuga de datos):** Ningún modelo recibe el nombre del escenario, ya que en la calle real el controlador solo lee sensores. Separamos los datos por jornadas independientes: semillas `1 a 4` para **Entrenamiento** (`12 jornadas`, `2,448` filas, con validación cruzada `GroupKFold` agrupada por semilla), semillas `101 y 102` para **Prueba Estándar** (`6 jornadas`, `1,224` filas) y semillas `201 y 202` para **Prueba de Estrés** (`6 jornadas`, `1,224` filas).
 """)
 
     code(r"""
-# Muestra real (head) del dataset supervisado: variables predictoras clave (X) y objetivo (y = t + 5 min)
+# Muestra real (head) del dataset supervisado: variables predictoras clave (X) y objetivo (y = t + 15 min)
 from modelos_ml import generar_dataset_escenarios, preparar_features_ml, entrenar_y_comparar_modelos
 
 REENTRENAR_ML = False
-csv_ds_ml = RAIZ / "data" / "dataset_ml_escenarios_5min.csv"
+csv_ds_ml = RAIZ / "data" / "dataset_ml_escenarios_15min.csv"
 csv_res_ml = RAIZ / "data" / "resultados_modelos_ml.csv"
 csv_imp_ml = RAIZ / "data" / "importancia_variables_ml.csv"
 csv_pred_ml = RAIZ / "data" / "predicciones_test_ml.csv"
@@ -513,8 +557,8 @@ df_sup_muestra, _ = preparar_features_ml(df_ds_ml)
 muestra_head = (
     df_sup_muestra[df_sup_muestra["split"] == "Train"]
     .head(5)[[
-        "hora_reloj", "acceso", "carga_ucp_lag1", "carga_ucp", "cola_detenidos_med",
-        "vel_media_kmh", "upstream_jp_ucp", "carga_ucp_t1"
+        "hora_reloj", "acceso", "carga_ucp_lag1", "carga_ucp", "ucp_media_45m",
+        "cola_detenidos_med", "vel_media_kmh", "upstream_jp_ucp", "carga_ucp_t1"
     ]]
     .copy()
 )
@@ -522,19 +566,20 @@ muestra_head["acceso"] = muestra_head["acceso"].map(NOMBRES_ACCESO)
 muestra_head = muestra_head.round(1).rename(columns={
     "hora_reloj": "Hora (t)",
     "acceso": "Acceso",
-    "carga_ucp_lag1": "UCP hace 5 min (X)",
+    "carga_ucp_lag1": "UCP hace 15 min (X)",
     "carga_ucp": "UCP actual t (X)",
+    "ucp_media_45m": "Prom. 45 min (X)",
     "cola_detenidos_med": "Autos en cola (X)",
     "vel_media_kmh": "Velocidad km/h (X)",
-    "upstream_jp_ucp": "UCP aguas arriba (X)",
-    "carga_ucp_t1": "Target: UCP en t+5 min (y)",
+    "upstream_jp_ucp": "UCP tramo previo (X)",
+    "carga_ucp_t1": "Target: UCP t+15 min (y)",
 })
-print("Tabla 3. Muestra (primeras 5 filas) del dataset supervisado para entrenamiento ML")
+print("Tabla 3. Muestra (primeras 5 filas) del dataset supervisado de 15 minutos para entrenamiento ML")
 muestra_head
 """)
 
     code(r"""
-# Carga de resultados del entrenamiento ML (6 modelos: 5 del curso + HistGradientBoosting vs. Persistencia)
+# Carga de resultados del entrenamiento ML (6 modelos vs. Persistencia en bloques de 15 min)
 if REENTRENAR_ML or not csv_res_ml.exists():
     df_res_ml, df_imp_ml, df_pred_ml, _ = entrenar_y_comparar_modelos(df_ds_ml, RAIZ / "data", RAIZ / "models")
 else:
@@ -544,34 +589,38 @@ else:
 
 # Tabla 4: Comparativa de los 6 modelos ML vs. Línea Base ingenua (Persistencia)
 tabla4 = df_res_ml[[
-    "Modelo", "MAE_Test", "RMSE_Test", "R2_Test", "MAPE_Test_pct", "MAE_Estres", "R2_Estres"
+    "Modelo", "MAE_Test", "RMSE_Test", "R2_Test", "MAPE_Test_pct",
+    "MAE_Estres", "R2_Estres", "MAE_Tunel", "MAE_Buses", "MAE_Evento"
 ]].rename(columns={
-    "MAE_Test": "MAE Prueba Estándar (UCP)",
-    "RMSE_Test": "RMSE Prueba Estándar (UCP)",
-    "R2_Test": "R² Prueba Estándar",
-    "MAPE_Test_pct": "Error % (MAPE)",
-    "MAE_Estres": "MAE Prueba de Estrés (UCP)",
-    "R2_Estres": "R² Prueba de Estrés",
+    "MAE_Test": "MAE Estándar (UCP)",
+    "RMSE_Test": "RMSE Estándar",
+    "R2_Test": "R² Estándar",
+    "MAPE_Test_pct": "MAPE (%)",
+    "MAE_Estres": "MAE Estrés Global",
+    "R2_Estres": "R² Estrés",
+    "MAE_Tunel": "MAE Túnel",
+    "MAE_Buses": "MAE Buses",
+    "MAE_Evento": "MAE Evento",
 })
 
-print("Tabla 4. Comparativa de modelos predictivos de carga UCP a 5 minutos (semillas nunca vistas)")
+print("Tabla 4. Comparativa de modelos predictivos de carga UCP a 15 minutos (semillas y escenarios nunca vistos)")
 tabla4
 """)
 
     code(r"""
-# Figura 3: Comparación de error (MAE) en Prueba Estándar vs. Estrés y variables más influyentes
+# Figura 4: Comparación de error (MAE) en Prueba Estándar vs. Estrés y variables más influyentes
 NOMBRES_VAR = {
-    "carga_ucp": "Carga UCP actual",
-    "ucp_media_15m": "Promedio UCP (últimos 15 min)",
-    "upstream_jp_ucp": "Carga UCP aguas arriba (JP)",
+    "carga_ucp": "Carga UCP actual (bloque t)",
+    "ucp_media_45m": "Promedio móvil UCP (últimos 45 min)",
+    "upstream_jp_ucp": "Carga UCP en tramo previo (JP)",
     "cola_detenidos_med": "Autos detenidos en cola",
-    "carga_ucp_lag2": "Carga UCP (hace 10 min)",
-    "carga_ucp_lag1": "Carga UCP (hace 5 min)",
+    "carga_ucp_lag2": "Carga UCP (hace 30 min)",
+    "carga_ucp_lag1": "Carga UCP (hace 15 min)",
     "hora_sin": "Hora del día (ciclo seno)",
     "hora_cos": "Hora del día (ciclo coseno)",
     "ocupacion_pct": "Ocupación de pista (%)",
     "vel_media_kmh": "Velocidad promedio (km/h)",
-    "n_total": "Total vehículos actuales",
+    "n_total": "Total vehículos en el bloque",
 }
 
 fig, axes = plt.subplots(1, 2, figsize=(14.4, 4.7))
@@ -581,16 +630,16 @@ df_plot = df_res_ml.iloc[::-1].reset_index(drop=True)
 y_pos = np.arange(len(df_plot))
 h = 0.36
 
-b1 = axes[0].barh(y_pos + h / 2, df_plot["MAE_Test"], height=h, label="Prueba Estándar (días cotidianos)", color="#4e79a7")
-b2 = axes[0].barh(y_pos - h / 2, df_plot["MAE_Estres"], height=h, label="Prueba de Estrés (túnel y buses)", color="#f28e2b")
+b1 = axes[0].barh(y_pos + h / 2, df_plot["MAE_Test"], height=h, label="Prueba Estándar (3 días cotidianos)", color="#4e79a7")
+b2 = axes[0].barh(y_pos - h / 2, df_plot["MAE_Estres"], height=h, label="Prueba de Estrés (3 atípicos nunca vistos)", color="#f28e2b")
 
 for bar in list(b1) + list(b2):
-    axes[0].text(bar.get_width() + 0.25, bar.get_y() + bar.get_height() / 2,
+    axes[0].text(bar.get_width() + 0.35, bar.get_y() + bar.get_height() / 2,
                  f"{bar.get_width():.1f}", va="center", fontsize=8, fontweight="bold")
 
 axes[0].set_yticks(y_pos)
 axes[0].set_yticklabels(df_plot["Modelo"], fontsize=8.6)
-axes[0].set_xlabel("Error promedio absoluto — MAE (UCP, menor es mejor)")
+axes[0].set_xlabel("Error promedio absoluto, MAE (UCP/15 min, menor es mejor)")
 axes[0].set_xlim(0, df_plot[["MAE_Test", "MAE_Estres"]].values.max() * 1.16)
 axes[0].set_title("A. Precisión de los 6 modelos vs. Persistencia", fontweight="bold")
 axes[0].legend(fontsize=8, loc="lower right", frameon=True)
@@ -600,70 +649,73 @@ top6 = df_imp_ml.head(6).iloc[::-1].copy()
 top6["Etiqueta"] = top6["variable"].map(lambda v: NOMBRES_VAR.get(v, v))
 bars_imp = axes[1].barh(top6["Etiqueta"], top6["importancia_mae"], color="#59a14f", height=0.58)
 for bar in bars_imp:
-    axes[1].text(bar.get_width() + 0.2, bar.get_y() + bar.get_height() / 2,
+    axes[1].text(bar.get_width() + 0.4, bar.get_y() + bar.get_height() / 2,
                  f"+{bar.get_width():.1f} UCP", va="center", fontsize=8.2, fontweight="bold")
 
 axes[1].set_xlabel("Aumento del error MAE si se altera la variable (UCP)")
-axes[1].set_xlim(0, top6["importancia_mae"].max() * 1.25)
-axes[1].set_title("B. ¿Qué señales usa realmente el modelo ganador (HistGradientBoosting)?", fontweight="bold")
+axes[1].set_xlim(0, top6["importancia_mae"].max() * 1.24)
+axes[1].set_title("B. Señales más usadas por el ganador (HistGradientBoosting)", fontweight="bold")
 
-fig.suptitle("Figura 3. Evaluación comparativa de modelos de Machine Learning e importancia de sensores",
+fig.suptitle("Figura 4. Evaluación comparativa de los 6 modelos de Machine Learning e importancia de sensores",
              fontsize=11.5, fontweight="bold")
 plt.tight_layout()
 plt.show()
 """)
 
     code(r"""
-# Figura 4: Capacidad predictiva del modelo ganador (HistGradientBoosting) en tráfico cotidiano y desvío del túnel
+# Figura 5: Capacidad predictiva del modelo ganador (HistGradientBoosting) en tráfico cotidiano y desvío del túnel
 df_p_std = df_pred_ml[df_pred_ml["split"] == "Test_Estandar"]
 df_p_tun = df_pred_ml[
     (df_pred_ml["escenario"] == "Estres_Tunel")
     & (df_pred_ml["semilla"] == 201)
     & (df_pred_ml["acceso"] == "JP_BAJA_EO")
-].sort_values("inicio_s")
+].sort_values("inicio_s").reset_index(drop=True)
 
 ganador_row = df_res_ml[df_res_ml["Modelo"] != "Línea Base (Persistencia t+1 = t)"].iloc[0]
 nombre_gan = ganador_row["Modelo"]
 
-fig, axes = plt.subplots(1, 2, figsize=(14.0, 4.3))
+fig, axes = plt.subplots(1, 2, figsize=(14.2, 4.3))
 
 # Panel izquierdo: Dispersión Real vs. Predicción en Prueba Estándar
-axes[0].scatter(df_p_std["carga_ucp_t1"], df_p_std["pred_ganador"], alpha=0.28, s=14, color="#4e79a7", edgecolors="none")
-lim_max = max(df_p_std["carga_ucp_t1"].max(), df_p_std["pred_ganador"].max()) * 1.04
+axes[0].scatter(df_p_std["carga_ucp_t1"], df_p_std["pred_ganador"], alpha=0.32, s=16, color="#4e79a7", edgecolors="none")
+lim_max = max(df_p_std["carga_ucp_t1"].max(), df_p_std["pred_ganador"].max()) * 1.05
 axes[0].plot([0, lim_max], [0, lim_max], "--", color="#e15759", lw=1.6, label="Predicción perfecta (y = x)")
-axes[0].text(12, lim_max * 0.85,
-             f"{nombre_gan}\nR² = {ganador_row['R2_Test']:.3f}\nMAE = {ganador_row['MAE_Test']:.2f} UCP",
-             bbox=dict(boxstyle="round,pad=0.4", facecolor="white", alpha=0.9, edgecolor="#cccccc"), fontsize=8.5)
-axes[0].set_xlabel("Carga UCP real en los próximos 5 min")
+axes[0].text(lim_max * 0.04, lim_max * 0.80,
+             f"{nombre_gan}\nR² = {ganador_row['R2_Test']:.3f}\nMAE = {ganador_row['MAE_Test']:.2f} UCP\nMAPE = {ganador_row['MAPE_Test_pct']:.2f}%",
+             bbox=dict(boxstyle="round,pad=0.4", facecolor="white", alpha=0.9, edgecolor="#cccccc"), fontsize=8.4)
+axes[0].set_xlabel("Carga UCP real en los próximos 15 min")
 axes[0].set_ylabel("Carga UCP predicha por HistGradientBoosting")
-axes[0].set_title("A. Ajuste global en Prueba Estándar (2,376 ventanas)", fontweight="bold")
+axes[0].set_title(f"A. Ajuste en Prueba Estándar ({len(df_p_std):,} bloques de 15 min)", fontweight="bold")
 axes[0].legend(fontsize=8.2, loc="lower right", frameon=True)
 
-# Panel derecho: Seguimiento durante un evento nunca visto (Desvío del Túnel en Javier Prado E->O)
-axes[1].axvspan(7, 25, color="#ffebcc", alpha=0.75, label="Ventana del desvío del túnel (07:15–08:45)")
+# Panel derecho: Seguimiento durante la jornada completa con Desvío del Túnel (07:30 a 11:30)
+# En fila t se predice t+15 min, por lo que el desvío 07:30-11:30 corresponde a hora_reloj 07:15 hasta 11:00
 idx_t = np.arange(len(df_p_tun))
-axes[1].plot(idx_t, df_p_tun["carga_ucp_t1"].values, "-o", color="#222222", lw=1.8, ms=3.5, label="Carga UCP real (t + 5 min)")
-axes[1].plot(idx_t, df_p_tun["pred_ganador"].values, "--s", color="#e15759", lw=1.8, ms=3.2, label="Predicción HistGradientBoosting (nunca visto)")
-paso_etq = max(1, len(df_p_tun) // 7)
+ini_span = df_p_tun.index[df_p_tun["hora_reloj"] == "07:15"][0]
+fin_span = df_p_tun.index[df_p_tun["hora_reloj"] == "11:00"][0]
+axes[1].axvspan(ini_span - 0.5, fin_span + 0.5, color="#ffebcc", alpha=0.75, label="Desvío activo del túnel (07:30 a 11:30)")
+axes[1].plot(idx_t, df_p_tun["carga_ucp_t1"].values, "-o", color="#222222", lw=1.7, ms=3.2, label="Carga UCP real (t + 15 min)")
+axes[1].plot(idx_t, df_p_tun["pred_ganador"].values, "--s", color="#e15759", lw=1.7, ms=3.0, label="Predicción HistGradientBoosting (nunca visto)")
+paso_etq = max(1, len(df_p_tun) // 8)
 axes[1].set_xticks(idx_t[::paso_etq])
 axes[1].set_xticklabels(df_p_tun["hora_reloj"].values[::paso_etq], fontsize=8.5)
-axes[1].set_xlabel("Hora del día (Javier Prado E→O, corrida de estrés nunca vista)")
-axes[1].set_ylabel("Carga (UCP cada 5 min)")
-axes[1].set_title("B. Reacción del modelo ante un desvío inesperado del túnel", fontweight="bold")
-axes[1].legend(fontsize=7.8, loc="lower right", frameon=True)
+axes[1].set_xlabel("Hora del día en Javier Prado E→O (jornada atípica nunca vista)")
+axes[1].set_ylabel("Carga (UCP cada 15 min)")
+axes[1].set_title("B. Reacción del modelo ante un desvío de 4 h en el túnel", fontweight="bold")
+axes[1].legend(fontsize=7.7, loc="upper right", frameon=True)
 
-fig.suptitle("Figura 4. Precisión del modelo ganador (HistGradientBoosting) en tráfico cotidiano y ante un imprevisto",
+fig.suptitle("Figura 5. Precisión del modelo ganador (HistGradientBoosting) en días cotidianos y ante un desvío inesperado",
              fontsize=11.5, fontweight="bold")
 plt.tight_layout()
 plt.show()
 """)
 
     md(r"""
-**Principales hallazgos del modelado predictivo (Tablas 3–4 y Figuras 3–4):**
-1. **Todos los modelos superan a la Persistencia:** Suponer que el tránsito no cambiará en los próximos 5 minutos produce un error promedio de `14.38 UCP` (`R² = 0.855`), mientras que los seis modelos de *Machine Learning* reducen ese error en semillas nunca vistas.
-2. **Modelo ganador absoluto — `HistGradientBoosting` (familia LightGBM):** Obtiene el mejor desempeño tanto en la Prueba Estándar (**`MAE = 11.31 UCP`**, **`RMSE = 14.52`**, **`R² = 0.9091`**, **`MAPE = 10.08%`** — un **21.3%** menos error que la persistencia, prácticamente pegado al techo teórico irreducible del ruido de Poisson de `R² ≈ 0.912`) como en la **Prueba de Estrés** (**`MAE = 12.73 UCP`**, **`R² = 0.8015`**).
-3. **Comparativa frente a los 5 algoritmos clásicos del curso:** Detrás de `HistGradientBoosting` destacan **SVR (RBF)** (`MAE = 11.64`, `R² = 0.9024`), **Random Forest** (`11.80`, `R² = 0.9000`) y **MLP** (`12.01`, `R² = 0.8965`), mientras **KNN** (`15.86 UCP` en estrés) y el **Árbol de Decisión** individual (`16.10 UCP` en estrés) se degradan al enfrentar eventos fuera de lo habitual. En el *Desvío del Túnel*, `HistGradientBoosting` marca **`MAE = 11.55 UCP`**, superando con holgura a todos los competidores.
-4. **Por qué generaliza y por qué lo elegimos:** Como muestra la Figura 3B, el modelo combina la **carga UCP actual** (`+10.9 UCP`), el **promedio de los últimos 15 min** (`+7.7 UCP`), la **carga acercándose aguas arriba** (`+1.9 UCP`) y los **autos detenidos en cola** (`+1.6 UCP`), evitando memorizar simplemente el reloj. Al pesar menos de `800 KB`, inferir en pocos milisegundos (`< 10 ms` por ciclo de 5 min) y ganar en ambos bancos de prueba, queda seleccionado como el predictor oficial del controlador semafórico.
+**Principales hallazgos del modelado predictivo (Tablas 3 y 4, Figuras 4 y 5):**
+1. **En días cotidianos todos los modelos le ganan a la Persistencia:** Asumir que el tráfico no cambia en los próximos 15 minutos deja un error promedio de `24.83 UCP` (`R² = 0.8906`, `MAPE = 8.72%`). Los seis modelos de *Machine Learning* reducen claramente ese error en jornadas nunca vistas.
+2. **Ganador absoluto: `HistGradientBoosting` (familia LightGBM):** Lidera tanto la Prueba Estándar (**`MAE = 18.79 UCP`**, **`RMSE = 24.24`**, **`R² = 0.9366`**, **`MAPE = 6.54%`**, recortando **`24.3%`** el error frente a la persistencia) como la Prueba de Estrés global (**`MAE = 23.39 UCP`**, **`R² = 0.8433`**, **`11.9%`** menos error que la persistencia). Además, obtiene el menor error individual en el **Desvío del Túnel** (`22.13 UCP`) y en la **Sobrecarga de Buses** (`22.30 UCP`).
+3. **Qué reveló la Prueba de Estrés (y por qué valió la pena hacerla):** Al enfrentar los tres imprevistos nunca vistos en entrenamiento, solo los dos ensambles de árboles (**`HistGradientBoosting`** con `23.39 UCP` y **`Random Forest`** con `23.89 UCP`, que incluso marca el mejor valor en el Evento Masivo con `25.41 UCP`) logran superar a la persistencia (`26.56 UCP`). En cambio, **SVR (RBF)** (`29.26 UCP`), **MLP** (`27.36 UCP`), **KNN** (`26.93 UCP`) y el **Árbol de Decisión** individual (`26.93 UCP`) pierden terreno ante picos atípicos, porque algoritmos basados en distancias o kernels tienden a jalar la predicción de vuelta hacia el promedio de los días normales.
+4. **Por qué generaliza sin memorizar el reloj:** Como se observa en la **Figura 4B**, `HistGradientBoosting` apoya sus decisiones sobre todo en la **carga UCP actual** (`+36.2 UCP`), el **sensor del tramo previo antes del cruce en Javier Prado (aguas arriba)** (`+8.7 UCP`, que ve llegar las olas de vehículos unas cuadras antes de que toquen el semáforo) y el **promedio móvil de los últimos 45 min** (`+7.9 UCP`), usando la hora del día (`+4.9` y `+2.2 UCP`) solo como apoyo complementario. Con este resultado, `HistGradientBoosting` queda elegido como el predictor principal, y en la evaluación final dentro de SUMO llevaremos al **Top 3** (`HistGradientBoosting`, `Random Forest` y `SVR`) para contrastarlos frente a una regla adaptativa sin *Machine Learning* y al semáforo de tiempo fijo.
 
 ---
 
