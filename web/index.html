@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Semáforo inteligente · Javier Prado × Aviación</title>
+<meta name="description" content="Simulación en SUMO de un semáforo que reparte el verde con Machine Learning (SVR) en el cruce Javier Prado × Aviación, San Borja.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400&family=Jost:wght@300;400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/estilo.css">
+</head>
+<body>
+<canvas id="fondo"></canvas>
+<div id="progreso"></div>
+<nav id="nav">
+  <a class="marca" href="#portada"><i></i>Semáforo inteligente</a>
+  <ul>
+    <li><a href="#cruce">El cruce</a></li>
+    <li><a href="#simulador">Simulador</a></li>
+    <li><a href="#decide">¿Cómo decide?</a></li>
+    <li><a href="#resultados">Resultados</a></li>
+    <li><a href="#modelos">Modelos</a></li>
+    <li><a href="#metodo">Metodología</a></li>
+  </ul>
+</nav>
+
+<main>
+  <!-- 1 · PORTADA -->
+  <section id="portada">
+    <div>
+      <p class="ey rv">Machine Learning · UNALM 2026-I</p>
+      <h1 class="rv d1">Un semáforo que <em>aprende</em> a repartir el verde</h1>
+      <p class="lead rv d2" style="margin-top:1.4em">Simulamos en SUMO el cruce de la Av. Javier Prado con la Av. Aviación, en San Borja, y comparamos el semáforo de siempre con uno que predice el tráfico con un SVR.</p>
+      <div class="stat rv d3">
+        <b>195 h</b>
+        <span>perdió en promedio cada conductor de Lima en el tráfico en 2025, más de ocho días.<small>Fuente: TomTom Traffic Index 2025 <!-- TODO: confirmar cifra exacta y enlazar --></small></span>
+      </div>
+    </div>
+    <canvas id="mini" aria-label="Dibujo animado del cruce Javier Prado × Aviación"></canvas>
+    <a class="baja" href="#cruce">Bajar</a>
+  </section>
+
+  <!-- 2 · EL CRUCE -->
+  <section id="cruce">
+    <p class="ey rv">01 · El cruce</p>
+    <h2 class="rv d1">Javier Prado × <em>Aviación</em></h2>
+    <div class="dos">
+      <div class="rv d2">
+        <canvas id="mapa" aria-label="Mapa de la red de SUMO"></canvas>
+        <div class="leyenda"><span><i style="background:#a3a39e"></i>Accesos controlados</span><span><i class="dot" style="background:#151515"></i>Referencias de San Borja</span></div>
+      </div>
+      <div class="rv d3">
+        <p class="lead" style="margin-bottom:1.6em">Dos semáforos coordinados sobre el puente de Aviación, con el túnel de la Vía Expresa por debajo. La red es la misma de SUMO.</p>
+        <div id="info-acceso"></div>
+      </div>
+    </div>
+    <div class="rv" style="margin-top:4em">
+      <h3>La demanda a lo largo del día</h3>
+      <p class="mu" style="font-size:.8em">Carga cada 15 min en Javier Prado auxiliar. <span style="color:var(--ink)">●</span> aforo oficial de San Borja · <span>○</span> tramos imputados (sin aforo) con PCHIP.</p>
+      <svg class="graf" id="g-diurna" viewBox="0 0 1000 240" style="margin-top:1em"></svg>
+    </div>
+  </section>
+
+  <!-- 3 · SIMULADOR -->
+  <section id="simulador">
+    <p class="ey rv">02 · El simulador</p>
+    <h2 class="rv d1">Mismo tráfico, <em>dos semáforos</em></h2>
+    <p class="lead rv d2">Clips reales de SUMO: los mismos vehículos llegan a ambos cruces. A la izquierda, el semáforo de tiempo fijo; a la derecha, el que reparte el verde con la predicción del SVR. Los autos en gris oscuro están detenidos: así se ve la cola.</p>
+
+    <div class="controles rv d2">
+      <div class="grupo"><label>Escenario</label><span id="esc-botones" class="grupo"></span></div>
+    </div>
+    <div class="controles rv d3" style="margin-top:0">
+      <div class="grupo"><button id="play" class="bt redondo" aria-label="Reproducir o pausar">▶</button></div>
+      <div class="grupo"><label>Velocidad</label><span id="vel-botones" class="grupo"></span></div>
+      <div class="grupo"><label>Vista</label><span id="vista-botones" class="grupo"></span></div>
+      <div class="grupo" id="indiv-grupo" style="display:none"><label>Semáforo</label><span id="indiv-botones" class="grupo"></span></div>
+      <div class="grupo"><label>Zoom</label><span id="zoom-botones" class="grupo"></span></div>
+    </div>
+
+    <div class="paneles rv d3">
+      <div class="panel" id="panel-a">
+        <header><h3>…</h3><span class="chip">…</span></header>
+        <canvas></canvas>
+        <div class="reloj">--:--:--</div>
+        <div class="reparto-l"><span>Verde por ciclo · <b class="luz-txt"></b></span></div>
+        <div class="reparto"><div class="avi" style="flex-grow:42">Aviación 42 s</div><div class="am"></div><div class="jp" style="flex-grow:42">J. Prado 42 s</div><div class="am"></div></div>
+        <div class="contadores">
+          <div><b data-k="ahora">0</b><span>en cola ahora</span></div>
+          <div><b data-k="acum">0</b><span>veh·min en cola (clip)</span></div>
+          <div><b data-k="veh">0</b><span>vehículos en pantalla</span></div>
+          <div><b data-k="dia">0</b><span>espera media del día (s)</span></div>
+        </div>
+      </div>
+      <div class="panel" id="panel-b">
+        <header><h3>…</h3><span class="chip">…</span></header>
+        <canvas></canvas>
+        <div class="reloj">--:--:--</div>
+        <div class="reparto-l"><span>Verde por ciclo · <b class="luz-txt"></b></span></div>
+        <div class="reparto"><div class="avi" style="flex-grow:42">Aviación 42 s</div><div class="am"></div><div class="jp" style="flex-grow:42">J. Prado 42 s</div><div class="am"></div></div>
+        <div class="contadores">
+          <div><b data-k="ahora">0</b><span>en cola ahora</span></div>
+          <div><b data-k="acum">0</b><span>veh·min en cola (clip)</span></div>
+          <div><b data-k="veh">0</b><span>vehículos en pantalla</span></div>
+          <div><b data-k="dia">0</b><span>espera media del día (s)</span></div>
+        </div>
+      </div>
+      <div id="sin-clip"></div>
+    </div>
+
+    <div class="linea2">
+      <span id="linea-ini">07:30</span>
+      <input type="range" id="linea-clip" min="0" max="180" step="0.1" value="0" aria-label="Línea de tiempo del clip">
+      <span id="linea-fin">07:33</span>
+    </div>
+    <p class="mu" id="clip-info" style="font-size:.75em;margin-top:.4em"></p>
+    <div class="leyenda" id="leyenda-veh"></div>
+
+    <div class="kpis-dia rv">
+      <div class="kpi-cab">
+        <p class="ey" style="margin:0">En todo el día · 06:30–20:00</p>
+        <h3 id="kpi-titulo"></h3>
+        <p class="mu" id="kpi-desc" style="font-size:.8em"></p>
+        <p class="esperas" id="kpi-esperas"></p>
+      </div>
+      <div class="diferencia">
+        <div class="card acc"><b class="n" id="kpi-mejora">0%</b><div class="k">espera media con ML vs tiempo fijo</div></div>
+        <div class="card"><b class="n" id="kpi-vs-sinml">0%</b><div class="k">con ML vs adaptativo sin ML</div></div>
+        <div class="card"><b class="n" id="kpi-co2">0</b><div class="k">de CO₂ evitados en el día</div></div>
+        <div class="card"><b class="n" id="dif-cola">0</b><div class="k" id="dif-cola-k">cola acumulada en el clip</div></div>
+      </div>
+      <p class="mu" style="font-size:.75em;margin-top:.8em">Espera p95 (fijo → ML): <span id="kpi-p95"></span></p>
+    </div>
+    <p class="aviso" id="estado-datos"></p>
+  </section>
+
+  <!-- 4 · CÓMO DECIDE -->
+  <section id="decide" class="borrador">
+    <p class="ey rv">03 · ¿Cómo decide el semáforo?</p>
+    <h2 class="rv d1">Predecir, <em>repartir</em>, aplicar</h2>
+    <div class="pasos">
+      <div class="paso rv d1"><div class="num">1</div><h3>Predice</h3><p class="mu">Cada <span id="ventana-min">15</span> minutos, el SVR estima la carga (en unidades de coche patrón) que llegará a cada uno de los 4 accesos.</p></div>
+      <div class="paso rv d2"><div class="num">2</div><h3>Reparte</h3><p class="mu">Ajusta el ciclo a la carga total y divide el verde en proporción a la demanda predicha de cada eje, con un mínimo de seguridad.</p>
+        <div class="formula">verde<sub>JP</sub> ∝ D<sub>JP</sub> / (D<sub>JP</sub> + D<sub>Av</sub>)</div>
+        <p class="mu" style="font-size:.78em" id="ej-reparto"></p></div>
+      <div class="paso rv d3"><div class="num">3</div><h3>Aplica</h3><p class="mu">Los dos semáforos del puente cambian sus tiempos al empezar el siguiente ciclo, sin cortar una fase a medias.</p></div>
+    </div>
+    <div class="rv">
+      <h3>Predicción del SVR frente a la carga real</h3>
+      <p class="mu" style="font-size:.8em">Conjunto de prueba del modelo (día base, mañana; <code>data/predicciones_test_ml.csv</code>). Pasa el mouse por el gráfico.</p>
+      <div class="tabs" id="tabs-pred"></div>
+      <svg class="graf" id="g-pred" viewBox="0 0 1000 300"></svg>
+    </div>
+  </section>
+
+  <!-- 5 · RESULTADOS -->
+  <section id="resultados" class="borrador">
+    <p class="ey rv">04 · Resultados</p>
+    <h2 class="rv d1">Menos espera, <em>todo el día</em></h2>
+    <p class="lead rv d2" style="margin-bottom:1.6em">Cada escenario se simuló de 06:30 a 20:00 con la misma demanda para los cuatro semáforos: tiempo fijo, adaptativo sin ML, con SVR y con LightGBM.</p>
+    <div class="destacados" id="destacados"></div>
+    <div class="dos" style="align-items:start">
+      <div class="rv">
+        <h3>Espera media por vehículo</h3>
+        <div class="leyenda" id="leyenda-res" style="margin:.4em 0 1em"></div>
+        <svg class="graf" id="g-res"></svg>
+      </div>
+      <div class="rv d2">
+        <h3>Por escenario</h3>
+        <table id="t-impacto" style="margin-top:1em"></table>
+      </div>
+    </div>
+    <h3 class="rv" style="margin-top:3em">Proyección anual en un solo cruce</h3>
+    <div class="destacados rv d1" id="anual" style="margin-top:1em"></div>
+  </section>
+
+  <!-- 6 · MODELOS -->
+  <section id="modelos" class="borrador">
+    <p class="ey rv">05 · Los modelos</p>
+    <h2 class="rv d1">¿Qué modelo <em>predice mejor</em>?</h2>
+    <div class="dos" style="align-items:start">
+      <div class="rv d1">
+        <div class="tabs" id="tabs-mod"></div>
+        <svg class="graf" id="g-mod"></svg>
+      </div>
+      <div class="rv d2">
+        <p class="lead">Varios modelos compiten por predecir la carga de la siguiente ventana en cada acceso, validando por semilla para que no haya fuga de información.</p>
+        <ul class="lista fut" style="margin-top:1.4em">
+          <li id="mejor-modelo"></li>
+          <li id="svr-vs-lgbm"></li>
+          <li>Las diferencias de error entre modelos son pequeñas; lo que decide es cómo rinde cada uno dentro del semáforo. El modelo final del controlador está por confirmar.</li>
+        </ul>
+        <p class="mu" style="font-size:.75em;margin-top:1em">El gráfico usa <code>data/resultados_modelos_ml.csv</code> del repo; se actualiza con <code>csv_a_web.py</code> cuando cambie.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 7 · METODOLOGÍA Y EQUIPO -->
+  <section id="metodo" class="borrador">
+    <p class="ey rv">06 · Metodología</p>
+    <h2 class="rv d1">CRISP-DM, <em>de principio a fin</em></h2>
+    <div class="crisp rv d2">
+      <div><b>1</b><strong>Negocio</strong>Reducir la espera en un cruce crítico de Lima</div>
+      <div><b>2</b><strong>Datos</strong>Aforos oficiales de San Borja (dic. 2025)</div>
+      <div><b>3</b><strong>Preparación</strong>Microsimulación SUMO, ventanas de 5 min en UCP</div>
+      <div><b>4</b><strong>Modelado</strong>SVR, RF, MLP, KNN y árbol</div>
+      <div><b>5</b><strong>Evaluación</strong>120 corridas pareadas, t-test y Wilcoxon</div>
+      <div><b>6</b><strong>Despliegue</strong>Control en tiempo real vía TraCI</div>
+    </div>
+    <div class="dos" style="align-items:start">
+      <div class="rv"><h3>Limitaciones</h3><ul class="lista lim" style="margin-top:.8em">
+        <li>Es una simulación: la demanda se calibra con un solo día de aforo.</li>
+        <li>Un solo cruce; no se modela la coordinación con los semáforos vecinos.</li>
+        <li>Los sensores se asumen perfectos (lazos inductivos simulados).</li>
+      </ul></div>
+      <div class="rv d1"><h3>Trabajo futuro</h3><ul class="lista fut" style="margin-top:.8em">
+        <li>Sensores o cámaras reales en el cruce.</li>
+        <li>Datos abiertos de tráfico, como los de Madrid.</li>
+        <li>Varios cruces coordinados y APIs en vivo.</li>
+      </ul></div>
+    </div>
+    <h3 class="rv" style="margin-top:3em">Equipo</h3>
+    <div class="equipo rv d1">
+      <!-- TODO: nombres reales del equipo -->
+      <div class="card"><div class="av">·</div>Integrante 1</div>
+      <div class="card"><div class="av">·</div>Integrante 2</div>
+      <div class="card"><div class="av">·</div>Integrante 3</div>
+      <div class="card"><div class="av">·</div>Integrante 4</div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <span>Semáforo inteligente · Javier Prado × Aviación · Machine Learning, UNALM 2026-I</span>
+  <span>Simulación: Eclipse SUMO · Datos: aforos de la Municipalidad de San Borja</span>
+</footer>
+
+<!-- datos (archivos .js para que funcione abriendo el archivo, sin servidor) -->
+<script src="data/datos_simulacion.js"></script>   <!-- generado con web/tools/json_a_js.py -->
+<script src="data/resultados.js"></script>          <!-- generado con web/tools/csv_a_web.py -->
+<script src="js/nucleo.js"></script>
+<script src="js/secciones.js"></script>
+<script src="js/simulador.js"></script>
+<script>
+  cargarDatos().then((d) => { Secciones.iniciar(d); Simulador.iniciar(d); })
+    .catch((e) => { document.body.insertAdjacentHTML("afterbegin", '<p class="aviso" style="position:fixed;top:70px;left:5vw;z-index:30;background:#fff">' + e.message + "</p>"); });
+</script>
+</body>
+</html>
