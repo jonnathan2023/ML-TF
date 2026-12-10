@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Semáforo inteligente · Javier Prado × Aviación</title>
-<meta name="description" content="Simulación en SUMO de un semáforo que reparte el verde con Machine Learning (SVR) en el cruce Javier Prado × Aviación, San Borja.">
+<meta name="description" content="Simulación en SUMO de un semáforo que reparte el verde con Machine Learning en el cruce Javier Prado × Aviación, San Borja.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400&family=Jost:wght@300;400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/estilo.css">
@@ -30,7 +30,7 @@
     <div>
       <p class="ey rv">Machine Learning · UNALM 2026-I</p>
       <h1 class="rv d1">Un semáforo que <em>aprende</em> a repartir el verde</h1>
-      <p class="lead rv d2" style="margin-top:1.4em">Simulamos en SUMO el cruce de la Av. Javier Prado con la Av. Aviación, en San Borja, y comparamos el semáforo de siempre con uno que predice el tráfico con un SVR.</p>
+      <p class="lead rv d2" style="margin-top:1.4em">Simulamos en SUMO el cruce de la Av. Javier Prado con la Av. Aviación, en San Borja, y comparamos el semáforo de siempre con uno que predice el tráfico de los próximos 15 minutos con Machine Learning.</p>
       <div class="stat rv d3">
         <b>195 h</b>
         <span>perdió en promedio cada conductor de Lima en el tráfico en 2025, más de ocho días.<small>Fuente: TomTom Traffic Index 2025 <!-- TODO: confirmar cifra exacta y enlazar --></small></span>
@@ -56,7 +56,7 @@
     </div>
     <div class="rv" style="margin-top:4em">
       <h3>La demanda a lo largo del día</h3>
-      <p class="mu" style="font-size:.8em">Carga cada 15 min en Javier Prado auxiliar. <span style="color:var(--ink)">●</span> aforo oficial de San Borja · <span>○</span> tramos imputados (sin aforo) con PCHIP.</p>
+      <p class="mu" style="font-size:.8em">Carga cada 15 min en Javier Prado (E→O), de 06:30 a 20:00: la pista auxiliar que controla el semáforo y el túnel de la Vía Expresa. <span style="color:var(--ink)">●</span> aforo oficial de San Borja · <span>○</span> tramos sin aforo (09:30–12:00 y 15:00–17:00) imputados con PCHIP. Es la demanda con la que se simula el día completo.</p>
       <svg class="graf" id="g-diurna" viewBox="0 0 1000 240" style="margin-top:1em"></svg>
     </div>
   </section>
@@ -65,7 +65,7 @@
   <section id="simulador">
     <p class="ey rv">02 · El simulador</p>
     <h2 class="rv d1">Mismo tráfico, <em>dos semáforos</em></h2>
-    <p class="lead rv d2">Clips reales de SUMO: los mismos vehículos llegan a ambos cruces. A la izquierda, el semáforo de tiempo fijo; a la derecha, el que reparte el verde con la predicción del SVR. Los autos en gris oscuro están detenidos: así se ve la cola.</p>
+    <p class="lead rv d2">Clips reales de SUMO: los mismos vehículos llegan a ambos cruces. A la izquierda, el semáforo de tiempo fijo; a la derecha, el que reparte el verde con la predicción del <span class="m-ctrl">SVR</span>. Los autos en gris oscuro están detenidos: así se ve la cola.</p>
 
     <div class="controles rv d2">
       <div class="grupo"><label>Escenario</label><span id="esc-botones" class="grupo"></span></div>
@@ -139,15 +139,15 @@
     <p class="ey rv">03 · ¿Cómo decide el semáforo?</p>
     <h2 class="rv d1">Predecir, <em>repartir</em>, aplicar</h2>
     <div class="pasos">
-      <div class="paso rv d1"><div class="num">1</div><h3>Predice</h3><p class="mu">Cada <span id="ventana-min">15</span> minutos, el SVR estima la carga (en unidades de coche patrón) que llegará a cada uno de los 4 accesos.</p></div>
-      <div class="paso rv d2"><div class="num">2</div><h3>Reparte</h3><p class="mu">Ajusta el ciclo a la carga total y divide el verde en proporción a la demanda predicha de cada eje, con un mínimo de seguridad.</p>
-        <div class="formula">verde<sub>JP</sub> ∝ D<sub>JP</sub> / (D<sub>JP</sub> + D<sub>Av</sub>)</div>
+      <div class="paso rv d1"><div class="num">1</div><h3>Predice</h3><p class="mu">Cada <span id="ventana-min">15</span> minutos, el <span class="m-ctrl">SVR</span> estima la carga (en unidades de coche patrón, UCP) que llegará a cada uno de los 4 accesos. El adaptativo <em>sin ML</em> usa la misma regla, pero supone que llegará lo mismo que en la ventana actual (persistencia).</p></div>
+      <div class="paso rv d2"><div class="num">2</div><h3>Reparte</h3><p class="mu">El ciclo va de 52 a 72 s con tráfico normal y de 72 a 94 s si la carga esperada pasa de 580 UCP por 5 min. El verde útil (ciclo − 6 s de amarillos) se divide según el acceso más cargado de cada eje, con un mínimo de 18 s por eje.</p>
+        <div class="formula">verde<sub>JP</sub> = (C − 6) · D<sub>JP</sub> / (D<sub>JP</sub> + D<sub>Av</sub>)</div>
         <p class="mu" style="font-size:.78em" id="ej-reparto"></p></div>
       <div class="paso rv d3"><div class="num">3</div><h3>Aplica</h3><p class="mu">Los dos semáforos del puente cambian sus tiempos al empezar el siguiente ciclo, sin cortar una fase a medias.</p></div>
     </div>
     <div class="rv">
-      <h3>Predicción del SVR frente a la carga real</h3>
-      <p class="mu" style="font-size:.8em">Conjunto de prueba del modelo (día base, mañana; <code>data/predicciones_test_ml.csv</code>). Pasa el mouse por el gráfico.</p>
+      <h3>Predicción de <span class="m-pred">HistGradientBoosting</span> frente a la carga real</h3>
+      <p class="mu" style="font-size:.8em">Conjunto de prueba del mejor modelo en predicción (día base, mañana, ventanas de 5 min; <code>data/predicciones_test_ml.csv</code>). Pasa el mouse por el gráfico.</p>
       <div class="tabs" id="tabs-pred"></div>
       <svg class="graf" id="g-pred" viewBox="0 0 1000 300"></svg>
     </div>
@@ -157,7 +157,7 @@
   <section id="resultados" class="borrador">
     <p class="ey rv">04 · Resultados</p>
     <h2 class="rv d1">Menos espera, <em>todo el día</em></h2>
-    <p class="lead rv d2" style="margin-bottom:1.6em">Cada escenario se simuló de 06:30 a 20:00 con la misma demanda para los cuatro semáforos: tiempo fijo, adaptativo sin ML, con SVR y con LightGBM.</p>
+    <p class="lead rv d2" style="margin-bottom:1.6em">Cada escenario se simuló de 06:30 a 20:00 con la misma demanda para los cuatro semáforos: tiempo fijo, adaptativo sin ML (persistencia), adaptativo con <span class="m-ctrl">SVR</span> y adaptativo con HistGradientBoosting. Por ahora es una sola semilla (301).</p>
     <div class="destacados" id="destacados"></div>
     <div class="dos" style="align-items:start">
       <div class="rv">
@@ -172,6 +172,7 @@
     </div>
     <h3 class="rv" style="margin-top:3em">Proyección anual en un solo cruce</h3>
     <div class="destacados rv d1" id="anual" style="margin-top:1em"></div>
+    <p class="mu rv" id="anual-nota" style="font-size:.75em;margin-top:.8em"></p>
   </section>
 
   <!-- 6 · MODELOS -->
@@ -188,7 +189,7 @@
         <ul class="lista fut" style="margin-top:1.4em">
           <li id="mejor-modelo"></li>
           <li id="svr-vs-lgbm"></li>
-          <li>Las diferencias de error entre modelos son pequeñas; lo que decide es cómo rinde cada uno dentro del semáforo. El modelo final del controlador está por confirmar.</li>
+          <li>Predecir un poco mejor no garantiza menos espera: las diferencias de error son pequeñas y lo que decide es cómo rinde cada modelo dentro del semáforo. Por eso el controlador usa el <span class="m-ctrl">SVR</span> (◆ en el gráfico).</li>
         </ul>
         <p class="mu" style="font-size:.75em;margin-top:1em">El gráfico usa <code>data/resultados_modelos_ml.csv</code> del repo; se actualiza con <code>csv_a_web.py</code> cuando cambie.</p>
       </div>
@@ -203,7 +204,7 @@
       <div><b>1</b><strong>Negocio</strong>Reducir la espera en un cruce crítico de Lima</div>
       <div><b>2</b><strong>Datos</strong>Aforos oficiales de San Borja (dic. 2025)</div>
       <div><b>3</b><strong>Preparación</strong>Microsimulación SUMO, ventanas de 5 min en UCP</div>
-      <div><b>4</b><strong>Modelado</strong>SVR, RF, MLP, KNN y árbol</div>
+      <div><b>4</b><strong>Modelado</strong><span id="crisp-modelos">HistGradientBoosting, SVR, Random Forest, MLP, KNN y árbol</span></div>
       <div><b>5</b><strong>Evaluación</strong>120 corridas pareadas, t-test y Wilcoxon</div>
       <div><b>6</b><strong>Despliegue</strong>Control en tiempo real vía TraCI</div>
     </div>
@@ -212,6 +213,8 @@
         <li>Es una simulación: la demanda se calibra con un solo día de aforo.</li>
         <li>Un solo cruce; no se modela la coordinación con los semáforos vecinos.</li>
         <li>Los sensores se asumen perfectos (lazos inductivos simulados).</li>
+        <li>El modelo se entrenó con datos del semáforo de tiempo fijo y se aplica en el adaptativo.</li>
+        <li>Los resultados del día completo usan una sola semilla (301) por ahora; faltan los promedios con varias semillas.</li>
       </ul></div>
       <div class="rv d1"><h3>Trabajo futuro</h3><ul class="lista fut" style="margin-top:.8em">
         <li>Sensores o cámaras reales en el cruce.</li>

@@ -9,7 +9,12 @@
     aSeg(h) { const p = h.split(":").map(Number); return p[0] * 3600 + p[1] * 60 + (p[2] || 0); },
     hms(s) { s = Math.round(s); return [Math.floor(s / 3600), Math.floor(s / 60) % 60, s % 60].map((n) => String(n).padStart(2, "0")).join(":"); },
     fmt(n, d = 0) { return Number(n).toLocaleString("es-PE", { minimumFractionDigits: d, maximumFractionDigits: d }); },
-    css(v) { return getComputedStyle(document.documentElement).getPropertyValue(v).trim(); }
+    css(v) { return getComputedStyle(document.documentElement).getPropertyValue(v).trim(); },
+    // Nombres de modelos. El controlador "con_ml" del JSON usa metadata.modelo_ganador (hoy SVR);
+    // la serie "lgbm" del JSON es HistGradientBoostingRegressor de scikit-learn (no la librería LightGBM).
+    corto(n) { return String(n || "").replace(/\s*\(.*\)\s*$/, ""); },
+    modeloCtrl(D) { return U.corto((D && D.metadata && D.metadata.modelo_ganador) || "SVR (RBF)"); },
+    MODELO_ALT: "HistGradientBoosting"
   });
 
   // ---------- carga: primero data/datos_simulacion.js (doble clic); si no está, el .json (servidor / GitHub Pages)

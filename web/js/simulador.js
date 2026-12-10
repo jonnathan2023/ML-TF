@@ -2,7 +2,7 @@
 (function () {
   "use strict";
   const $ = (s) => document.querySelector(s);
-  const MODOS = { fijo: "Tiempo fijo", sin_ml: "Adaptativo sin ML", con_ml: "Adaptativo con ML (SVR)" };
+  const MODOS = { fijo: "Tiempo fijo", sin_ml: "Adaptativo sin ML", con_ml: "Adaptativo con ML" }; // con_ml se completa con el modelo del JSON
   let D, VISTAS;
 
   const st = { esc: null, vista: "lado", indiv: "con_ml", zoom: "cruce", t: 0, vel: 1, play: false, clips: {}, visible: false, yaArranco: false };
@@ -26,7 +26,7 @@
   function construir() {
     botones($("#esc-botones"), Object.entries(D.escenarios).map(([k, e]) => [k, e.titulo.replace(/^Estrés \d: /, ""), false, e.descripcion + (e.tiene_clip_vivo ? "" : " (sin clip en vivo: solo KPIs)")]), elegirEscenario);
     botones($("#vista-botones"), [["lado", "Lado a lado"], ["indiv", "Individual"]], (k) => { st.vista = k; aplicarVista(); });
-    botones($("#indiv-botones"), Object.entries(MODOS).map(([k, n]) => [k, n.replace("Adaptativo ", "").replace(" (SVR)", "")]), (k) => { st.indiv = k; aplicarVista(); });
+    botones($("#indiv-botones"), Object.entries(MODOS).map(([k, n]) => [k, n.replace("Adaptativo ", "").replace(/\s*\(.*\)$/, "")]), (k) => { st.indiv = k; aplicarVista(); });
     botones($("#vel-botones"), [[1, "x1"], [2, "x2"], [4, "x4"], [10, "x10"]], (k) => { st.vel = +k; marcar($("#vel-botones"), String(k)); });
     botones($("#zoom-botones"), [["cruce", "Cruce"], ["completa", "Completa"]], (k) => {
       st.zoom = k; marcar($("#zoom-botones"), k);
@@ -66,7 +66,7 @@
     paneles.forEach((p) => {
       p.raiz.classList.toggle("ml", p.modo === "con_ml");
       p.raiz.querySelector("h3").textContent = MODOS[p.modo];
-      p.raiz.querySelector(".chip").textContent = p.modo === "fijo" ? "42 / 42 s" : p.modo === "con_ml" ? "Machine Learning" : "sin predicción";
+      p.raiz.querySelector(".chip").textContent = p.modo === "fijo" ? "42 / 42 s" : p.modo === "con_ml" ? "Machine Learning" : "persistencia";
       p.raiz.querySelector(".chip").classList.toggle("acc", p.modo === "con_ml");
       requestAnimationFrame(() => { p.vista.redimensionar(); dibujar(); });
     });
@@ -113,7 +113,7 @@
     $("#kpi-vs-sinml").textContent = signo(K.mejora_ml_vs_sin_ml_pct);
     $("#kpi-co2").textContent = U.fmt(f.co2_kg - m.co2_kg) + " kg";
     $("#kpi-p95").textContent = `${U.fmt(f.espera_p95_s)} → ${U.fmt(m.espera_p95_s)} s`;
-    $("#kpi-esperas").innerHTML = [["Fijo", f], ["Sin ML", s], ["Con ML", m], ["LightGBM", K.lgbm]]
+    $("#kpi-esperas").innerHTML = [["Fijo", f], ["Sin ML", s], ["Con ML", m], [U.MODELO_ALT, K.lgbm]]
       .filter(([, k]) => k).map(([n, k]) => `<span${n === "Con ML" ? ' class="acc"' : ""}>${n} <b>${U.fmt(k.espera_media_s, 1)} s</b></span>`).join("");
   }
 
@@ -170,6 +170,7 @@
 
   function iniciar(datos) {
     D = datos;
+    MODOS.con_ml = `Adaptativo con ML (${U.modeloCtrl(D)})`;
     const L = D.geometria.limites;
     VISTAS = { cruce: { x0: -190, y0: -150, x1: 190, y1: 150 }, completa: { x0: L.xmin, y0: L.ymin, x1: L.xmax, y1: L.ymax } };
     ["acc", "rojo", "ambar", "via", "via2"].forEach((k) => (col[k] = U.css("--" + k)));

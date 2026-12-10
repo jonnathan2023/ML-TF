@@ -133,7 +133,7 @@
       box.innerHTML = `
         <p class="ey">${a.eje === "jp" ? "Eje Javier Prado" : "Eje Aviación"} · <b>${a.k}</b></p>
         <h3>${a.nombre}</h3>
-        <p class="mu" style="font-size:.8em;margin:.4em 0 1em">${oficial ? "Aforo oficial de San Borja, jueves 18/12/2025" : "Simulación base en SUMO (jueves)"} · vehículos cada ${per}</p>
+        <p class="mu" style="font-size:.8em;margin:.4em 0 1em">${oficial ? "Aforo oficial de San Borja, jueves 18/12/2025 (tramos sin aforo imputados con PCHIP)" : "Simulación base en SUMO (jueves)"} · vehículos cada ${per}</p>
         <div class="grid" style="grid-template-columns:repeat(3,1fr)">
           <div class="card"><b class="n">${U.fmt(pico.autos)}</b><div class="k">autos y camionetas</div></div>
           <div class="card"><b class="n">${U.fmt(pico.buses)}</b><div class="k">buses</div></div>
@@ -175,30 +175,50 @@
   }
 
   // ---------------- demanda diurna (curva_diurna_base_15min)
+  // Si resultados.js trae el día continuo (data/aforo_dia_continuo_15min.csv) se dibujan los dos movimientos
+  // de Javier Prado E→O: pista auxiliar (la que controla el semáforo) y túnel. Si no, solo la curva del JSON.
   function diurna() {
-    const C = D.curva_diurna_base_15min || [], svg = $("#g-diurna"), c = col();
+    const svg = $("#g-diurna"), c = col(), A = R.aforo || {};
+    const aux = A.MOV1_AUXILIAR_JP_EO, tun = A.MOV2_TUNEL_JP_EO;
+    const S = aux && aux[0] && aux[0].fuente
+      ? [{ n: "Pista auxiliar (controlada)", d: aux, tinta: c.ink }, tun && { n: "Túnel (Vía Expresa)", d: tun, tinta: c.gris2 }].filter(Boolean)
+      : [{ n: "Pista auxiliar", d: (D.curva_diurna_base_15min || []).map((x) => ({ h: x.hora, ucp: x.ucp_mov1, total: x.veh_mov1, fuente: x.fuente })), tinta: c.ink }];
+    const C = S[0].d;
     if (!C.length) return;
-    const W = 1000, H = 240, m = { l: 44, r: 16, t: 22, b: 26 };
-    const ys = C.map((d) => d.ucp_mov1), y1 = Math.ceil(Math.max(...ys) / 50) * 50, y0 = Math.max(0, Math.floor(Math.min(...ys) / 50) * 50 - 50);
+    const W = 1000, H = 240, m = { l: 44, r: 150, t: 22, b: 26 };
+    const ys = S.flatMap((s) => s.d.map((d) => d.ucp)), y1 = Math.ceil(Math.max(...ys) / 50) * 50, y0 = 0;
     const X = (i) => m.l + (i / (C.length - 1)) * (W - m.l - m.r), Y = (v) => H - m.b - ((v - y0) / (y1 - y0)) * (H - m.t - m.b);
-    for (let v = y0; v <= y1; v += 50) {
+    for (let v = y0; v <= y1; v += 100) {
       el("line", { x1: m.l, x2: W - m.r, y1: Y(v), y2: Y(v), class: "rej" }, svg);
       el("text", { x: m.l - 6, y: Y(v) + 4, "text-anchor": "end" }, svg).textContent = U.fmt(v);
     }
-    el("text", { x: m.l, y: 10 }, svg).textContent = "UCP cada 15 min · Javier Prado auxiliar (E→O)";
-    C.forEach((d, i) => { if (d.hora.endsWith(":00") && +d.hora.slice(0, 2) % 2 === 0) el("text", { x: X(i), y: H - 6, "text-anchor": "middle" }, svg).textContent = d.hora; });
-    // tramos imputados en gris punteado; aforo oficial en tinta
-    for (let i = 1; i < C.length; i++) {
-      const imp = C[i].fuente !== "aforo_oficial" || C[i - 1].fuente !== "aforo_oficial";
-      el("line", { x1: X(i - 1), y1: Y(C[i - 1].ucp_mov1), x2: X(i), y2: Y(C[i].ucp_mov1), stroke: imp ? c.gris : c.ink, "stroke-width": 2, "stroke-dasharray": imp ? "4 3" : "", "stroke-linecap": "round" }, svg);
-    }
+    el("text", { x: m.l, y: 10 }, svg).textContent = "UCP cada 15 min · Javier Prado (E→O)";
+    C.forEach((d, i) => { if (d.h.endsWith(":00") && +d.h.slice(0, 2) % 2 === 0) el("text", { x: X(i), y: H - 6, "text-anchor": "middle" }, svg).textContent = d.h; });
+    // aforo oficial en línea continua; tramos imputados (PCHIP) punteados y con punto hueco
+    const puntos = [];
+    S.forEach((s) => {
+      for (let i = 1; i < s.d.length; i++) {
+        const imp = s.d[i].fuente !== "aforo_oficial" || s.d[i - 1].fuente !== "aforo_oficial";
+        el("line", { x1: X(i - 1), y1: Y(s.d[i - 1].ucp), x2: X(i), y2: Y(s.d[i].ucp), stroke: s.tinta, opacity: imp ? 0.45 : 1, "stroke-width": 2, "stroke-dasharray": imp ? "4 3" : "", "stroke-linecap": "round" }, svg);
+      }
+      puntos.push(s.d.map((d) => {
+        const of = d.fuente === "aforo_oficial";
+        return el("circle", { cx: X(s.d.indexOf(d)), cy: Y(d.ucp), r: of ? 3 : 2.5, fill: of ? s.tinta : "#fff", stroke: of ? "#fff" : s.tinta, "stroke-width": of ? 1 : 1.5 }, svg);
+      }));
+      const u = s.d[s.d.length - 1];
+      el("text", { x: W - m.r + 8, y: Y(u.ucp) + 4, style: `fill:${s.tinta}` }, svg).textContent = s.n;
+    });
+    const cruz = el("line", { y1: m.t, y2: H - m.b, stroke: c.ink, "stroke-width": 1, opacity: 0 }, svg);
     C.forEach((d, i) => {
       const of = d.fuente === "aforo_oficial";
-      const p = el("circle", { cx: X(i), cy: Y(d.ucp_mov1), r: of ? 3 : 2.5, fill: of ? c.ink : "#fff", stroke: of ? "#fff" : c.gris, "stroke-width": of ? 1 : 1.5 }, svg);
       const hit = el("rect", { x: X(i) - (W - m.l - m.r) / C.length / 2, y: m.t, width: (W - m.l - m.r) / C.length, height: H - m.t - m.b, fill: "transparent" }, svg);
-      hit.addEventListener("pointerenter", (e) => { p.setAttribute("r", 5); mostrarTip(`<b>${d.hora}</b><br>${U.fmt(d.ucp_mov1, 1)} UCP · ${U.fmt(d.veh_mov1)} vehículos<br>${of ? "Aforo oficial" : "Imputado (PCHIP)"}`, e); });
+      hit.addEventListener("pointerenter", (e) => {
+        cruz.setAttribute("x1", X(i)); cruz.setAttribute("x2", X(i)); cruz.setAttribute("opacity", 0.25);
+        puntos.forEach((ps) => ps[i] && ps[i].setAttribute("r", 5));
+        mostrarTip(`<b>${d.h}</b> · ${of ? "aforo oficial" : "imputado (PCHIP)"}<br>` + S.map((s) => `${s.n}: ${U.fmt(s.d[i].ucp, 1)} UCP · ${U.fmt(s.d[i].total)} veh.`).join("<br>"), e);
+      });
       hit.addEventListener("pointermove", moverTip);
-      hit.addEventListener("pointerleave", () => { p.setAttribute("r", of ? 3 : 2.5); ocultarTip(); });
+      hit.addEventListener("pointerleave", () => { cruz.setAttribute("opacity", 0); puntos.forEach((ps) => ps[i] && ps[i].setAttribute("r", ps[i].getAttribute("fill") === "#fff" ? 2.5 : 3)); ocultarTip(); });
     });
   }
 
@@ -213,6 +233,8 @@
     const f = e && e.clip_vivo.con_ml && e.clip_vivo.con_ml.find((fr) => fr.verde_avi_s !== fr.verde_jp_s);
     if (f) $("#ej-reparto").textContent = `Por ejemplo, a las ${f.hora.slice(0, 5)} del ${e.titulo.toLowerCase()}: ${f.verde_avi_s} s para Aviación y ${f.verde_jp_s} s para Javier Prado, en vez de 42 / 42.`;
     $("#ventana-min").textContent = (D.metadata && D.metadata.ventana_control_min) || 15;
+    const mp = mejorModelo();
+    if (mp) document.querySelectorAll(".m-pred").forEach((n) => (n.textContent = U.corto(mp.Modelo)));
     const tabs = $("#tabs-pred"), nombres = { JP_BAJA_EO: "JP bajando", JP_SUBE_OE: "JP subiendo", AVI_IZQ_OE: "Aviación oeste", AVI_DER_EO: "Aviación este" };
     const pintar = (k) => { tabs.querySelectorAll("button").forEach((b) => b.classList.toggle("a", b.dataset.k === k)); lineas($("#g-pred"), R.prediccion[k]); };
     Object.keys(R.prediccion).forEach((k) => {
@@ -222,6 +244,9 @@
     pintar(Object.keys(R.prediccion)[0]);
   }
 
+  // mejor modelo en la prueba estándar (sin la persistencia): es el que guarda pred_ganador en predicciones_test_ml.csv
+  const mejorModelo = () => [...(R.modelos || [])].filter((d) => !/Persistencia/.test(d.Modelo)).sort((a, b) => a.MAE_Test - b.MAE_Test)[0];
+  const nomPred = () => U.corto((mejorModelo() || { Modelo: "Modelo" }).Modelo);
   function lineas(svg, datos) {
     svg.innerHTML = "";
     const W = 1000, H = 300, m = { l: 40, r: 70, t: 18, b: 26 }, c = col();
@@ -240,7 +265,7 @@
     for (const p of [real, svr]) { const L = p.getTotalLength(); p.style.strokeDasharray = L; p.style.strokeDashoffset = L; p.getBoundingClientRect(); p.style.transition = "stroke-dashoffset 1.6s cubic-bezier(.2,.7,.2,1)"; p.style.strokeDashoffset = 0; }
     const ult = datos[datos.length - 1], cerca = Math.abs(Y(ult.svr) - Y(ult.real)) < 14;
     el("text", { x: W - m.r + 6, y: Y(ult.real) + 4 + (cerca && ult.real < ult.svr ? 8 : 0) }, svg).textContent = "Real";
-    el("text", { x: W - m.r + 6, y: Y(ult.svr) + 4 - (cerca && ult.svr >= ult.real ? 8 : 0), fill: c.acc }, svg).textContent = "SVR";
+    el("text", { x: W - m.r + 6, y: Y(ult.svr) + 4 - (cerca && ult.svr >= ult.real ? 8 : 0), fill: c.acc }, svg).textContent = "Modelo";
     const cruz = el("line", { y1: m.t, y2: H - m.b, stroke: c.ink, "stroke-width": 1, opacity: 0 }, svg);
     const p1 = el("circle", { r: 4, fill: c.gris2, stroke: "#fff", "stroke-width": 2, opacity: 0 }, svg);
     const p2 = el("circle", { r: 4, fill: c.acc, stroke: "#fff", "stroke-width": 2, opacity: 0 }, svg);
@@ -251,13 +276,13 @@
       [cruz, p1, p2].forEach((n) => n.setAttribute("opacity", 1));
       cruz.setAttribute("x1", X(i)); cruz.setAttribute("x2", X(i));
       p1.setAttribute("cx", X(i)); p1.setAttribute("cy", Y(d.real)); p2.setAttribute("cx", X(i)); p2.setAttribute("cy", Y(d.svr));
-      mostrarTip(`<b>${d.h}</b><br>Real: ${U.fmt(d.real, 1)} UCP<br>SVR: ${U.fmt(d.svr, 1)} UCP<br>Error: ${U.fmt(Math.abs(d.svr - d.real), 1)}`, e);
+      mostrarTip(`<b>${d.h}</b><br>Real: ${U.fmt(d.real, 1)} UCP<br>${nomPred()}: ${U.fmt(d.svr, 1)} UCP<br>Error: ${U.fmt(Math.abs(d.svr - d.real), 1)}`, e);
     });
     hit.addEventListener("pointerleave", () => { [cruz, p1, p2].forEach((n) => n.setAttribute("opacity", 0)); ocultarTip(); });
   }
 
   // ---------------- resultados (KPIs del JSON: día completo 06:30–20:00)
-  const SERIES = [["fijo", "Tiempo fijo", "gris"], ["sin_ml", "Adaptativo sin ML", "gris2"], ["con_ml", "Con ML (SVR)", "acc"], ["lgbm", "LightGBM", "gris3"]];
+  const SERIES = [["fijo", "Tiempo fijo", "gris"], ["sin_ml", "Adaptativo sin ML", "gris2"], ["con_ml", "Con ML (SVR)", "acc"], ["lgbm", "Con " + U.MODELO_ALT, "gris3"]]; // con_ml se renombra en iniciar()
   function resultados() {
     const E = D.escenarios, c = col(), A = D.resumen_anual;
     const base = E.Base_Jueves || Object.values(E)[0], alta = E.Demanda_Alta;
@@ -295,7 +320,7 @@
     $("#t-impacto").innerHTML = `<tr><th>Escenario</th><th>Espera fijo</th><th>Espera ML</th><th>Mejora</th><th>CO₂ evitado</th></tr>` +
       lista.map((e) => { const K = e.kpis; return `<tr><td>${e.titulo.replace(/^Estrés \d: /, "")}</td><td>${U.fmt(K.fijo.espera_media_s, 1)} s</td><td>${U.fmt(K.con_ml.espera_media_s, 1)} s</td><td>${pct(K.mejora_ml_vs_fijo_pct)}</td><td>${U.fmt(K.fijo.co2_kg - K.con_ml.co2_kg)} kg</td></tr>`; }).join("");
     const gana = lista.filter((e) => e.kpis.lgbm && e.kpis.con_ml.espera_media_s <= e.kpis.lgbm.espera_media_s).length;
-    $("#svr-vs-lgbm").textContent = `Dentro del semáforo, el SVR deja menos espera que LightGBM en ${gana} de ${lista.length} escenarios.`;
+    $("#svr-vs-lgbm").textContent = `Dentro del semáforo, el ${U.modeloCtrl(D)} (el que usa el controlador) deja menos espera que ${U.MODELO_ALT} en ${gana} de ${lista.length} escenarios.`;
     // proyección anual
     const T = A.ahorro_total_ml_vs_fijo, P = A.ahorro_adicional_puro_ml;
     $("#anual").innerHTML = `
@@ -303,6 +328,11 @@
       <div class="card"><b class="n">${U.fmt(T.co2_ton, 1)} t</b><div class="k">de CO₂ evitadas al año</div></div>
       <div class="card"><b class="n">${U.fmt(T.combustible_L)} L</b><div class="k">de combustible ahorrados al año</div></div>
       <div class="card acc"><b class="n">${U.fmt(P.espera_horas)} h</b><div class="k">de ese ahorro se deben solo a la predicción (ML vs adaptativo sin ML)</div></div>`;
+    // supuesto de la proyección (src/exportar_web_json.py): 365 días repartidos entre los 6 escenarios
+    const DIAS = { Base_Jueves: 180, Demanda_Alta: 80, Demanda_Baja: 55, Estres_Tunel: 17, Estres_Buses: 17, Estres_Evento_SanBorja: 16 };
+    $("#anual-nota").textContent = "Supuesto: 365 días al año repartidos entre los escenarios — " +
+      Object.entries(DIAS).filter(([k]) => E[k]).map(([k, d]) => `${E[k].titulo.replace(/^Estrés \d: /, "").replace(/\s*\(.*\)$/, "")} ${d} d`).join(" · ") +
+      ". Se multiplica la espera media por los vehículos de cada día simulado.";
   }
 
   // ---------------- modelos (CSV del repo)
@@ -318,7 +348,8 @@
       const mejor = datos.find((d) => !/Persistencia/.test(d.Modelo));
       datos.forEach((d, i) => {
         const y = m.t + i * fila, gana = d === mejor, base = /Persistencia/.test(d.Modelo);
-        el("text", { x: m.l - 10, y: y + 15, "text-anchor": "end", style: `font-size:12px;fill:${gana ? c.acc : base ? c.mu : c.ink}` }, svg).textContent = d.Modelo.replace(/\s*\(t\+1 = t\)/, "");
+        const ctrl = U.corto(d.Modelo) === U.modeloCtrl(D);
+        el("text", { x: m.l - 10, y: y + 15, "text-anchor": "end", style: `font-size:12px;fill:${gana ? c.acc : base ? c.mu : c.ink}` }, svg).textContent = d.Modelo.replace(/\s*\(t\+1 = t\)/, "").replace(/\s*\(LightGBM\)/, "") + (ctrl ? " ◆" : "");
         const r = el("rect", { x: m.l, y: y + 4, height: 16, width: 0, rx: 2, fill: gana ? c.acc : base ? "none" : c.gris, stroke: base ? c.gris2 : "none", "stroke-dasharray": base ? "3 2" : "" }, svg);
         requestAnimationFrame(() => { r.style.transition = "width 1s cubic-bezier(.2,.7,.2,1) " + i * 0.06 + "s"; r.setAttribute("width", X(d[k]) - m.l); });
         el("text", { x: X(d[k]) + 6, y: y + 16 }, svg).textContent = U.fmt(d[k], 2);
@@ -332,7 +363,9 @@
     pintar("MAE_Test");
     const m0 = [...M].filter((d) => !/Persistencia/.test(d.Modelo)).sort((a, b) => a.MAE_Test - b.MAE_Test)[0];
     const li = document.getElementById("mejor-modelo");
-    if (li && m0) li.textContent = `${m0.Modelo} tiene el menor error en la prueba estándar (MAE ${U.fmt(m0.MAE_Test, 2)} UCP, R² ${U.fmt(m0.R2_Test, 3)}).`;
+    if (li && m0) li.textContent = `${U.corto(m0.Modelo)} tiene el menor error en la prueba estándar (MAE ${U.fmt(m0.MAE_Test, 2)} UCP, R² ${U.fmt(m0.R2_Test, 3)}).`;
+    const ml = $("#crisp-modelos");
+    if (ml) ml.textContent = [...M].filter((d) => !/Persistencia/.test(d.Modelo)).map((d) => U.corto(d.Modelo).replace("Árbol de Decisión", "árbol").replace("MLP (Red Neuronal)", "MLP")).join(", ");
   }
 
   // ---------------- navegación y animaciones de entrada
@@ -353,6 +386,8 @@
   window.Secciones = {
     iniciar(datos) {
       D = datos;
+      SERIES[2][1] = `Con ML (${U.modeloCtrl(D)})`;
+      document.querySelectorAll(".m-ctrl").forEach((n) => (n.textContent = U.modeloCtrl(D)));
       fondo(); portada(); cruce(); diurna(); decide(); resultados(); modelos(); navegacion();
       const meta = D.metadata || {};
       $("#estado-datos").textContent = meta.estado ? `Datos: ${meta.estado.replace(/_/g, " ")}. ${meta.nota || ""}` : "";

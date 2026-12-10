@@ -39,9 +39,10 @@ def main() -> None:
         raise SystemExit(f"Al JSON le faltan claves que usa la web: {faltan}")
 
     a.out.parent.mkdir(parents=True, exist_ok=True)
-    a.out.write_text(f"// Generado por web/tools/json_a_js.py desde {src.name} — no editar a mano\n"
+    a.out.write_text(f"// Generado por web/tools/json_a_js.py desde {src.resolve().relative_to(RAIZ).as_posix() if src.resolve().is_relative_to(RAIZ) else src.name} — no editar a mano\n"
                      f"window.DATOS_SIM = {texto.strip()};\n", encoding="utf-8")
     clips = [k for k, e in datos["escenarios"].items() if e.get("tiene_clip_vivo")]
+    print(f"Leído: {src}")
     print(f"OK {a.out} ({a.out.stat().st_size / 1e6:.1f} MB) · {len(datos['escenarios'])} escenarios, clips: {', '.join(clips)}")
 
 

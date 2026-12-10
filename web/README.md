@@ -1,7 +1,8 @@
 # Web del MVP · Semáforo inteligente Javier Prado × Aviación
 
 Página estática (HTML + JS, sin backend ni librerías) que muestra la simulación de SUMO del cruce y compara
-el **semáforo de tiempo fijo** con el **semáforo adaptativo con ML (SVR)**.
+el **semáforo de tiempo fijo** con el **semáforo adaptativo con ML**. El nombre del modelo del controlador
+se lee de `metadata.modelo_ganador` del JSON (hoy `SVR (RBF)`); no está escrito a mano en la web.
 
 Los datos salen de `data/datos_simulacion_web.json` (versionado en el repo), que exporta `exportar_web_json.py` directamente desde SUMO.
 La web **no modifica** ese JSON: solo lo lee.
@@ -34,10 +35,10 @@ Si cambian los CSV del repo que usan las secciones *El cruce* (aforos), *¿Cómo
 | Sección | Del JSON | Notas |
 |---|---|---|
 | Portada | `escenarios.*.clip_vivo.con_ml` (primer escenario con clip) | animación de fondo |
-| El cruce | `geometria.calles`, `geometria.semaforos`, `geometria.hitos_san_borja`, `curva_diurna_base_15min` | datos por acceso: CSV de aforos |
+| El cruce | `geometria.calles`, `geometria.semaforos`, `geometria.hitos_san_borja` | demanda del día y datos por acceso: CSV `aforo_dia_continuo_15min.csv` (si falta, usa `curva_diurna_base_15min`) |
 | Simulador | `escenarios.*.clip_vivo.{fijo,con_ml}`, `escenarios.*.kpis` | ver abajo |
-| ¿Cómo decide? | `metadata.ventana_control_min`, un reparto real del clip | gráfico de predicción: CSV |
-| Resultados | `escenarios.*.kpis` (fijo, sin_ml, con_ml, lgbm), `resumen_anual` | |
+| ¿Cómo decide? | `metadata.ventana_control_min`, `metadata.modelo_ganador`, un reparto real del clip | gráfico de predicción: CSV `predicciones_test_ml.csv` (rotulado con el mejor modelo de `resultados_modelos_ml.csv`) |
+| Resultados | `escenarios.*.kpis` (fijo, sin_ml, con_ml, lgbm), `resumen_anual` | el reparto de días del año está copiado de `src/exportar_web_json.py` (`pesos`) en `js/secciones.js` (`DIAS`) |
 | Modelos | — | CSV `resultados_modelos_ml.csv` |
 
 ### Simulador
@@ -76,11 +77,18 @@ web/
     └── csv_a_web.py
 ```
 
-## Pendientes
+## Qué significa cada modo (según `src/`)
 
-- [ ] JSON final con las 3 semillas oficiales → volver a correr `json_a_js.py`.
-- [ ] (Opcional) clip `sin_ml` y clips de *Sobrecarga de buses* y *Evento San Borja*: la web los toma sola.
-- [ ] (Opcional) curva diurna de espera por modo (fijo / sin ML / ML): hoy `curva_diurna_base_15min` solo
-      trae la demanda (`ucp_mov1`, `veh_mov1`); si se agrega, se puede graficar en *Resultados*.
-- [ ] Confirmar la cifra de portada (TomTom Traffic Index 2025, "más de 8 días al año" en Lima) y enlazarla.
-- [ ] Nombres del equipo (sección Metodología) y nombre final del producto.
+| Clave JSON | En la web | Qué es en el código |
+|---|---|---|
+| `fijo` | Tiempo fijo | 42 s de verde por eje + 3 s de amarillo, ciclo de 90 s |
+| `sin_ml` | Adaptativo sin ML (persistencia) | misma regla de reparto, pero supone que en la próxima ventana llega la misma carga que en la actual (`controlador_adaptativo.py`, modo `adaptativo_reactivo`) |
+| `con_ml` | Adaptativo con ML (SVR) | la regla de reparto con la carga predicha por el modelo (`exportar_web_json.py` usa `SVR_15m`) |
+| `lgbm` | Con HistGradientBoosting | lo mismo con `HistGradientBoostingRegressor` de scikit-learn (el repo lo llama "LightGBM", pero no usa esa librería) |
+
+Regla de reparto (`calcular_tiempos_semaforo`): demanda por eje = el acceso más cargado del eje; ciclo de
+52–72 s si la carga total esperada es ≤ 580 UCP por 5 min y de 72–94 s si es mayor; verde útil = ciclo − 6 s,
+repartido en proporción a la demanda de cada eje con mínimo de 18 s. Los dos semáforos del puente usan los
+mismos tiempos y cambian al empezar el ciclo siguiente.
+
+Pendientes: ver `web/ESTADO_Y_PENDIENTES.md`.

@@ -41,13 +41,17 @@ def main():
     modelos = [{k: num(v) for k, v in r.items()} for r in leer(d / "resultados_modelos_ml.csv")]
     importancia = [{k: num(v) for k, v in r.items()} for r in leer(d / "importancia_variables_ml.csv")]
 
-    # Aforo oficial San Borja: total por movimiento cada 15 min
+    # Aforo de San Borja por movimiento cada 15 min, día continuo 06:30–20:00 (aforo oficial + tramos
+    # imputados con PCHIP, columna fuente_dato). Si no existe el CSV continuo, usa solo el aforo oficial.
     aforo = defaultdict(list)
-    for r in leer(d / "aforo_oficial_san_borja_15min.csv"):
+    f_aforo = d / "aforo_dia_continuo_15min.csv"
+    if not f_aforo.exists():
+        f_aforo = d / "aforo_oficial_san_borja_15min.csv"
+    for r in sorted(leer(f_aforo), key=lambda r: int(float(r["minuto_dia"]))):
         aforo[r["movimiento"]].append({
-            "h": r["hora_inicio"], "autos": int(r["AU"]) + int(r["CA"]), "buses": int(r["OM"]) + int(r["MI"]),
-            "motos": int(r["MTL"]), "otros": int(r["CR"]) + int(r["BI"]) + int(r["OTRO"]),
-            "total": int(r["total_15min"]), "ucp": float(r["ucp_15min"])})
+            "h": r["hora_inicio"], "autos": int(float(r["AU"])) + int(float(r["CA"])), "buses": int(float(r["OM"])) + int(float(r["MI"])),
+            "motos": int(float(r["MTL"])), "otros": int(float(r["CR"])) + int(float(r["BI"])) + int(float(r["OTRO"])),
+            "total": int(float(r["total_15min"])), "ucp": float(r["ucp_15min"]), "fuente": r.get("fuente_dato", "aforo_oficial")})
 
     # Simulación base (jueves, semilla 42): vehículos por acceso cada 5 min
     sim = defaultdict(list)
@@ -58,7 +62,8 @@ def main():
             "camiones": int(r["n_camion"]), "ucp": float(r["carga_ucp"]), "kmh": float(r["vel_media_kmh"]),
             "cola": float(r["cola_detenidos_med"])})
 
-    # Predicción del modelo ganador vs carga real (una corrida de prueba)
+    # Predicción del modelo ganador (menor MAE en resultados_modelos_ml.csv) vs carga real (una corrida de prueba).
+    # La clave "svr" es histórica: guarda pred_ganador, sea cual sea el modelo ganador.
     pred = defaultdict(list)
     for r in leer(d / "predicciones_test_ml.csv"):
         if r["split"] == "Test_Estandar" and r["escenario"] == "Base_Jueves" and r["periodo"] == "manana":
