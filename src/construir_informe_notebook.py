@@ -31,7 +31,7 @@ def construir_informe():
     # PORTADA Y SECCIÓN 1: TÍTULO DEL PROYECTO
     # =========================================================================
     md(r"""
-# TRABAJO DE INVESTIGACIÓN — INFORME FINAL
+# TRABAJO DE INVESTIGACIÓN: INFORME FINAL
 
 ## 1. Título del Proyecto
 
@@ -41,9 +41,9 @@ def construir_informe():
 
 | Campo | Detalle |
 | :--- | :--- |
-| **Ámbito geográfico** | Distrito de San Borja, Lima Metropolitana — Intersección Av. Javier Prado Este × Av. Aviación (nodo Estación La Cultura / La Rambla / Gran Teatro Nacional) |
-| **Enfoque metodológico** | CRISP-DM (*Cross-Industry Standard Process for Data Mining*) con despliegue en microsimulación vehicular (Eclipse SUMO + TraCI) |
-| **Alcance completado** | **Fases 1–4 completadas:** (1) Línea base oficial calibrada en SUMO, (2) 5 modelos predictivos de *Machine Learning* (ganador **SVR**, `R² = 0.902`), (3) Control semafórico adaptativo ponderado por UCP y (4) Evaluación pareada con 10 semillas por escenario (`120` simulaciones) con pruebas estadísticas, ahorro de $\text{CO}_2$ y valorización económica en S/. |
+| **Ámbito geográfico** | Distrito de San Borja, Lima Metropolitana: Intersección Av. Javier Prado Este × Av. Aviación (nodo Estación La Cultura / La Rambla / Gran Teatro Nacional) |
+| **Enfoque metodológico** | CRISP-DM (*Cross-Industry Standard Process for Data Mining*) con validación en lazo cerrado mediante microsimulación vehicular (Eclipse SUMO + TraCI) |
+| **Alcance completado** | **Fases 1 a 4 completadas:** (1) Jornada continua calibrada de `13.5 h` (`06:30 a 20:00`) en SUMO a partir de los aforos oficiales de San Borja, (2) 6 modelos de *Machine Learning* en bloques de `15 min` (`4,896` registros; líder offline `HistGradientBoosting`, `R² = 0.937`), (3) Controlador semafórico adaptativo proporcional ponderado por UCP y (4) Competencia en SUMO de **5 protocolos** (`Tiempo Fijo`, `Adaptativo sin ML` y el **Top 3 ML**) en **6 escenarios × 3 semillas (`90` simulaciones = `1,215 horas`)**, confirmando a **Random Forest** como ganador en lazo cerrado (`-12.3%` de espera anual, `195.8 t CO₂` y `S/ 675,501/año`, con `38.9%` del beneficio atribuible puramente al ML). |
 """)
 
     # =========================================================================
@@ -715,110 +715,169 @@ plt.show()
 1. **En días cotidianos todos los modelos le ganan a la Persistencia:** Asumir que el tráfico no cambia en los próximos 15 minutos deja un error promedio de `24.83 UCP` (`R² = 0.8906`, `MAPE = 8.72%`). Los seis modelos de *Machine Learning* reducen claramente ese error en jornadas nunca vistas.
 2. **Ganador absoluto: `HistGradientBoosting` (familia LightGBM):** Lidera tanto la Prueba Estándar (**`MAE = 18.79 UCP`**, **`RMSE = 24.24`**, **`R² = 0.9366`**, **`MAPE = 6.54%`**, recortando **`24.3%`** el error frente a la persistencia) como la Prueba de Estrés global (**`MAE = 23.39 UCP`**, **`R² = 0.8433`**, **`11.9%`** menos error que la persistencia). Además, obtiene el menor error individual en el **Desvío del Túnel** (`22.13 UCP`) y en la **Sobrecarga de Buses** (`22.30 UCP`).
 3. **Qué reveló la Prueba de Estrés (y por qué valió la pena hacerla):** Al enfrentar los tres imprevistos nunca vistos en entrenamiento, solo los dos ensambles de árboles (**`HistGradientBoosting`** con `23.39 UCP` y **`Random Forest`** con `23.89 UCP`, que incluso marca el mejor valor en el Evento Masivo con `25.41 UCP`) logran superar a la persistencia (`26.56 UCP`). En cambio, **SVR (RBF)** (`29.26 UCP`), **MLP** (`27.36 UCP`), **KNN** (`26.93 UCP`) y el **Árbol de Decisión** individual (`26.93 UCP`) pierden terreno ante picos atípicos, porque algoritmos basados en distancias o kernels tienden a jalar la predicción de vuelta hacia el promedio de los días normales.
-4. **Por qué generaliza sin memorizar el reloj:** Como se observa en la **Figura 4B**, `HistGradientBoosting` apoya sus decisiones sobre todo en la **carga UCP actual** (`+36.2 UCP`), el **sensor del tramo previo antes del cruce en Javier Prado (aguas arriba)** (`+8.7 UCP`, que ve llegar las olas de vehículos unas cuadras antes de que toquen el semáforo) y el **promedio móvil de los últimos 45 min** (`+7.9 UCP`), usando la hora del día (`+4.9` y `+2.2 UCP`) solo como apoyo complementario. Con este resultado, `HistGradientBoosting` queda elegido como el predictor principal, y en la evaluación final dentro de SUMO llevaremos al **Top 3** (`HistGradientBoosting`, `Random Forest` y `SVR`) para contrastarlos frente a una regla adaptativa sin *Machine Learning* y al semáforo de tiempo fijo.
+4. **Por qué generaliza sin memorizar el reloj:** Como se observa en la **Figura 4B**, `HistGradientBoosting` apoya sus decisiones sobre todo en la **carga UCP actual** (`+36.2 UCP`), el **sensor del tramo previo antes del cruce en Javier Prado (aguas arriba)** (`+8.7 UCP`, que ve llegar las olas de vehículos unas cuadras antes de que toquen el semáforo) y el **promedio móvil de los últimos 45 min** (`+7.9 UCP`), usando la hora del día (`+4.9` y `+2.2 UCP`) solo como apoyo complementario.
+
+#### 5.3.4. Validación adicional del Top 3 dentro del semáforo
+
+Aunque `HistGradientBoosting` lidera las métricas predictivas de la Tabla 4, **no nos quedaremos con un solo modelo a ciegas**: en la evaluación final dentro de SUMO llevaremos a los **3 mejores modelos del ranking (`HistGradientBoosting`, `Random Forest` y `SVR`)** para hacer una validación extra conectados directamente al semáforo, comparándolos además contra el semáforo de tiempo fijo y contra un controlador adaptativo sin *Machine Learning*.
+
+La razón de fondo es importante: **tener el menor error predictivo (MAE o RMSE) en una tabla offline no garantiza automáticamente la mejor asignación de luz verde en la calle**, por cuatro motivos prácticos:
+1. **El error del semáforo no cuesta igual en ambos sentidos:** El MAE castiga exactamente igual quedarse corto por `30 UCP` que pasarse por `30 UCP`. En una intersección real no es simétrico: subestimar un pico de demanda puede dejar una cola atrapada que se arrastra al siguiente ciclo y bloquea un paradero o el puente, mientras que sobrestimar un poco cuando la avenida está despejada apenas agrega un par de segundos de espera.
+2. **Al semáforo le importa la proporción entre avenidas, no solo el número exacto:** Nuestra regla reparte el verde según la relación $D_{\text{JP}} / (D_{\text{JP}} + D_{\text{Avi}})$. Un modelo con un error promedio ligeramente mayor en valor absoluto, pero que acierta muy bien cuál de las dos avenidas viene más cargada frente a la otra, puede terminar repartiendo mejor los segundos de verde.
+3. **Efecto de lazo cerrado (retroalimentación):** En esta sección todos los modelos predijeron sobre el mismo historial fijo, generado bajo el semáforo tradicional de `90 s`. Cuando el modelo toma el control real en SUMO, los segundos de verde que asigna en el bloque $t$ cambian cuántas colas y vehículos habrá en el bloque $t + 15\text{ min}$. Esa interacción solo se puede medir poniéndolos a operar en vivo dentro del simulador.
+4. **Suavidad frente a reactividad:** Los ensambles de árboles (`HistGradientBoosting` y `Random Forest`) reaccionan con rapidez a cambios bruscos, mientras que `SVR (RBF)` genera curvas más suaves y menos sensibles al ruido. Validar los tres en SUMO nos permitirá elegir al ganador real con base en segundos de espera ahorrados y emisiones evitadas, y no solo por una métrica estadística aislada.
 
 ---
 
 ### 5.4. Diseño y Fundamentación del Control Semafórico Adaptativo
 
-Predecir cuántos vehículos llegarán en los próximos 5 minutos es solo la mitad de la solución: el modelo **SVR** nos entrega cuatro números (la carga UCP esperada en cada acceso), pero todavía hace falta una **regla de decisión clara** que traduzca esas predicciones en **segundos concretos de luz verde** sin generar bloqueos ni cambios peligrosos.
+Predecir cuántas UCP llegarán en los próximos 15 minutos es solo la mitad del trabajo. Para que esas predicciones sirvan en la práctica, definimos un **plan de acción directo** que se repite automáticamente cada cuarto de hora a lo largo del día:
+1. **Lectura de sensores:** Al cerrar cada bloque de `15 minutos`, el controlador recoge los conteos por tipo de vehículo, velocidades, colas y el flujo que viene entrando por el tramo previo.
+2. **Predicción de demanda:** El modelo de *Machine Learning* predice la carga vehicular en UCP esperada para los próximos `15 minutos` en los 4 accesos del cruce.
+3. **Cálculo de tiempos:** Nuestra regla matemática traduce esas 4 predicciones en un **ciclo total ($C$)** y en los segundos exactos de **luz verde para Javier Prado** y **para Av. Aviación**.
+4. **Aplicación sincronizada:** El nuevo plan se envía a ambos semáforos del puente y entra en vigencia recién cuando termina el ciclo que estaba corriendo, manteniéndose activo durante los siguientes `15 minutos`.
 
-#### 5.4.1. ¿Cómo funciona el cruce actual y por qué desperdicia tiempo?
+#### 5.4.1. Cómo funciona el cruce actual, sus fases y por qué desperdicia tiempo
 
-La intersección está compuesta por **dos semáforos acoplados** (el del lado **Teatro Nacional** y el del lado **La Rambla**), unidos por el puente de `120 metros` de Av. Aviación. Ambos operan en **dos fases**:
-- **Fase 1:** Luz verde para **Av. Aviación** (ambos sentidos) y rojo para Javier Prado.
-- **Fase 2:** Luz verde para **Av. Javier Prado** (ambos sentidos) y rojo para Aviación.
+La intersección no es un semáforo aislado, sino un par de **dos semáforos acoplados** unidos por el puente de `120 metros` de Av. Aviación sobre Javier Prado:
+- **Cruce Oeste (`J_IZQ`, lado Gran Teatro Nacional / Biblioteca Nacional):** regula la pista auxiliar de Javier Prado bajando (`E→O`) frente a Av. Aviación.
+- **Cruce Este (`J_DER`, lado C.C. La Rambla):** regula la pista auxiliar de Javier Prado subiendo (`O→E`) frente a Av. Aviación.
 
-Actualmente, el semáforo de tiempo fijo usa siempre un **ciclo rígido de `90 segundos`** (`42 s` de verde para Aviación + `3 s` de amarillo + `42 s` de verde para Javier Prado + `3 s` de amarillo). Ese esquema fijo falla en dos extremos: cuando hay poco tráfico obliga a esperar `42 s` frente a calles casi vacías, y cuando una avenida recibe una ola fuerte (como tarde–noche hacia La Rambla o un desvío del túnel) sigue repartiendo exactamente la mitad del tiempo a la avenida menos cargada.
+Cada ciclo completo del semáforo recorre siempre **4 pasos (2 fases de paso con sus respectivos amarillos de despeje)**:
 
-#### 5.4.2. Construcción paso a paso de la regla de asignación dinámica
+| Paso del ciclo | Qué ocurre en el cruce | Semáforo de tiempo fijo actual |
+| :--- | :--- | :---: |
+| **Fase 1: Verde Av. Aviación** | Pasan ambos sentidos de Av. Aviación (`O→E` desde Estación La Cultura y `E→O` desde Tambo). Javier Prado permanece en rojo. | `42 s` |
+| **Fase 2: Amarillo Aviación** | Transición de seguridad para que los vehículos que ya entraron al cruce despejen la intersección antes del cambio. | `3 s` (fijo) |
+| **Fase 3: Verde Av. Javier Prado** | Pasan ambos sentidos de las vías auxiliares de Av. Javier Prado (`E→O` lado Teatro y `O→E` lado La Rambla). Aviación permanece en rojo. | `42 s` |
+| **Fase 4: Amarillo Javier Prado** | Transición de seguridad para despejar Javier Prado antes de volver a darle verde a Av. Aviación. | `3 s` (fijo) |
 
-Nuestra regla adaptativa (implementada en [`src/controlador_adaptativo.py`](../src/controlador_adaptativo.py)) actualiza los semáforos cada 5 minutos siguiendo **cuatro criterios físicos fáciles de verificar**:
+En el esquema actual de tiempo fijo, la suma siempre da un **ciclo rígido de `90 segundos`** (`42 + 3 + 42 + 3`), todos los días y a toda hora. Ese reparto fijo falla en los dos extremos: cuando hay poco tráfico obliga a esperar hasta `42 s` detenido frente a pistas casi vacías, y cuando una de las dos avenidas recibe una ola fuerte (como la punta tarde hacia La Rambla o un desvío del túnel) le sigue entregando exactamente la mitad del verde a la avenida menos cargada.
 
-1. **Paso 1 — Demanda efectiva (Predicción SVR + Cola remanente):**  
-   En ingeniería de tránsito ocurre un fenómeno importante: cuando una avenida se satura, el número de carros que logra cruzar el sensor se estanca aunque haya una fila larga esperando atrás. Si el semáforo mirara *solo* el flujo predicho, podría creer erróneamente que la calle saturada necesita menos verde. Por eso definimos la **demanda efectiva** de cada acceso sumando la predicción del SVR ($\hat{L}_{i, t+5\text{ min}}$) más la cola promedio detenida a lo largo de los `500 m` de aproximación ($Q_{i,t}$):
-   $$D_i = \hat{L}_{i, t+5\text{ min}} + k_q \cdot Q_{i,t} \qquad (k_q = 6\text{ UCP por vehículo en cola})$$
-   Luego tomamos la dirección más exigida de cada eje: $D_{\text{JP}} = \max(D_{\text{JP E}\to\text{O}},\, D_{\text{JP O}\to\text{E}})$ y $D_{\text{Avi}} = \max(D_{\text{Avi O}\to\text{E}},\, D_{\text{Avi E}\to\text{O}})$, pues la fase verde debe alcanzar para despejar la dirección más cargada de esa avenida.
+#### 5.4.2. Sistema de asignación dinámica y criterio para inferir el ciclo total
 
-2. **Paso 2 — Sincronización obligatoria del puente:**  
-   Ambos semáforos (**Teatro Nacional** y **La Rambla**) reciben **exactamente el mismo ciclo $C$ y las mismas duraciones de luz verde**. En nuestras pruebas iniciales comprobamos que si un cruce recibe más verde que el otro sobre Av. Aviación, inyecta más vehículos al puente de `120 m` de los que el segundo cruce puede desalojar, provocando que el puente se llene y frene a ambas avenidas.
+Nuestra regla de asignación (implementada en [`src/controlador_adaptativo.py`](../src/controlador_adaptativo.py)) convierte las 4 predicciones de carga UCP del siguiente bloque de 15 minutos en tiempos concretos de semáforo mediante **cuatro pasos simples y transparentes**, sin agregar correcciones manuales por colas pasadas para que toda la decisión dependa limpiamente de la demanda predicha:
 
-3. **Paso 3 — Ciclo adaptativo según el nivel de tráfico ($C \in [52\text{ s},\, 94\text{ s}]$):**  
-   - **Tráfico fluido o moderado** (carga total predicha $\le 580\text{ UCP}$ y colas $< 20$ vehículos): el ciclo se acorta suavemente entre **`52 s` y `72 s`**, haciendo rotar el semáforo más rápido y reduciendo drásticamente las esperas en rojo frente a pistas despejadas.
-   - **Tráfico saturado** (carga alta o colas $\ge 20$ vehículos): el ciclo se amplía progresivamente entre **`72 s` y `94 s`** para perder menos porcentaje del tiempo en cambios de amarillo (`6 s` fijos por ciclo) y dar margen a que los buses salgan de los paraderos.
+1. **Paso 1: Demanda crítica de cada avenida y carga total del cruce.**  
+   El modelo entrega cuatro valores esperados para los próximos 15 minutos: $\hat{L}_{\text{JP baja}}$, $\hat{L}_{\text{JP sube}}$, $\hat{L}_{\text{Avi izq}}$ y $\hat{L}_{\text{Avi der}}$. Como ambos sentidos de una misma avenida comparten la misma luz verde, para cada eje tomamos la dirección más exigida (la que necesita más verde para despejarse):
+   $$D_{\text{JP}} = \max(\hat{L}_{\text{JP baja}},\, \hat{L}_{\text{JP sube}}), \qquad D_{\text{Avi}} = \max(\hat{L}_{\text{Avi izq}},\, \hat{L}_{\text{Avi der}})$$
+   Además, sumamos los cuatro accesos para conocer el nivel global de saturación del cruce en ese cuarto de hora:
+   $$L_{\text{total}} = \hat{L}_{\text{JP baja}} + \hat{L}_{\text{JP sube}} + \hat{L}_{\text{Avi izq}} + \hat{L}_{\text{Avi der}}$$
 
-4. **Paso 4 — Reparto proporcional con mínimo de seguridad y cambio limpio:**  
-   Descontando los `6 s` de amarillo ($G_{\text{total}} = C - 6$), el tiempo verde útil se reparte en proporción directa a la demanda efectiva de cada eje, respetando siempre un **mínimo de seguridad de `18 s`** por fase (para el cruce peatonal y evitar que una avenida quede bloqueada):
-   $$g_{\text{JP}} = \text{acotar}\!\left(G_{\text{total}} \cdot \frac{D_{\text{JP}}}{D_{\text{JP}} + D_{\text{Avi}}},\; 18,\; G_{\text{total}} - 18\right), \qquad g_{\text{Avi}} = G_{\text{total}} - g_{\text{JP}}$$
-   Finalmente, el nuevo plan **nunca corta una luz verde a la mitad**: se aplica en el instante exacto en que concluye el ciclo vigente (al finalizar el amarillo).
+2. **Paso 2: Criterio para inferir el ciclo total $C$ según la carga $L_{\text{total}}$ ($C \in [52\text{ s},\, 94\text{ s}]$).**  
+   La lógica física detrás del largo del ciclo es directa: **a menor carga UCP conviene un ciclo corto, y a mayor carga UCP conviene un ciclo largo**.
+   - *Cuando hay poca carga UCP (tráfico fluido):* los `6 s` fijos de amarillo por ciclo no limitan la capacidad porque sobra espacio en la pista; lo que hace perder tiempo es esperar en rojo frente a calles vacías. Usar un ciclo corto (`52 s` a `72 s`) hace rotar las fases mucho más rápido y recorta de golpe la espera promedio.
+   - *Cuando hay mucha carga UCP (congestión o hora punta):* cada cambio de fase desperdicia segundos valiosos entre los `6 s` de amarillo y el tiempo que tardan los autos y buses en volver a arrancar desde cero. En un ciclo corto de `52 s`, el amarillo consume el `11.5%` del tiempo (`6 / 52`), mientras que en un ciclo largo de `90 a 94 s` esa pérdida baja a `6.4%` (`6 / 94`), permitiendo despachar pelotones largos y dar margen a que los buses salgan de los paraderos.
 
-> **Ejemplo numérico paso a paso (Desvío del Túnel a las 07:45):**  
-> Supongamos que el modelo SVR + colas estima una demanda efectiva de $D_{\text{JP}} = 240\text{ UCP}$ en Javier Prado y $D_{\text{Avi}} = 180\text{ UCP}$ en Av. Aviación, con un ciclo asignado de $C = 76\text{ s}$.  
-> 1) Verde útil disponible: $G_{\text{total}} = 76 - 6 = 70\text{ s}$.  
-> 2) Proporción para Javier Prado: $240 / (240 + 180) = 57.1\%$.  
-> 3) Asignación final: $g_{\text{JP}} = 70 \times 0.571 = \mathbf{40\text{ s}}$ y $g_{\text{Avi}} = 70 - 40 = \mathbf{30\text{ s}}$ (ambos cumplen $g \ge 18\text{ s}$). Así, Javier Prado recibe `10 s` más de prioridad que Aviación en un ciclo más ágil que el fijo de `90 s`.
+   Para traducir esa lógica a una regla concreta, calibramos los umbrales directamente sobre los niveles de carga observados en nuestras simulaciones de los 6 escenarios, dividiendo el ciclo en dos tramos lineales continuos (redondeando $C$ a múltiplos de `2 s`):
+   - **Régimen fluido a normal ($L_{\text{total}} \le 1,740\text{ UCP/15 min}$):** Parte desde **`780 UCP`** (nivel típico de un día de *Demanda Baja*, cuya mediana es `813 UCP`) asignando el ciclo mínimo de **`52 s`**, y crece de forma lineal hasta **`72 s`** cuando la suma alcanza **`1,740 UCP`** (el tope superior observado en un *Jueves Base*, que llega hasta `1,731 UCP` en hora punta):
+     $$C = 52 + 20 \cdot \text{clip}\!\left(\frac{L_{\text{total}} - 780}{1740 - 780},\; 0,\; 1\right) \qquad \in [52\text{ s},\, 72\text{ s}]$$
+   - **Régimen congestionado o saturado ($L_{\text{total}} > 1,740\text{ UCP/15 min}$):** Cuando la demanda supera lo habitual de un jueves normal (como ocurre en *Demanda Alta*, *Sobrecarga de Buses* o *Evento Masivo*, donde la carga sube hasta `~1,980 UCP`), el ciclo sigue ampliándose suavemente desde **`72 s`** hasta un tope máximo de **`94 s`** (alcanzado a partir de **`2,220 UCP`**), evitando ciclos excesivamente largos que generen colas interminables en la avenida en rojo:
+     $$C = 72 + 22 \cdot \text{clip}\!\left(\frac{L_{\text{total}} - 1740}{2220 - 1740},\; 0,\; 1\right) \qquad \in [72\text{ s},\, 94\text{ s}]$$
 
-#### 5.4.3. Verificación del comportamiento dinámico en SUMO
+   | Nivel de tráfico en el cruce | Carga predicha total $L_{\text{total}}$ (UCP / 15 min) | Ciclo asignado $C$ | Verde útil disponible ($C - 6$) |
+   | :--- | :---: | :---: | :---: |
+   | Muy fluido (domingo / valle) | $\le 780$ | **`52 s`** | `46 s` |
+   | Moderado (jueves promedio) | `1,260` | **`62 s`** | `56 s` |
+   | Punta normal (tope jueves base) | `1,740` | **`72 s`** | `66 s` |
+   | Alta saturación (viernes / evento) | `1,980` a $\ge 2,220$ | **`84 s` a `94 s`** | `78 s` a `88 s` |
 
-La **Tabla 5** y la **Figura 5** muestran cómo la regla descrita ajusta automáticamente el ciclo y el reparto de luz verde durante dos situaciones opuestas —un **mediodía fluido** frente a un **desvío inesperado del túnel de Javier Prado**— comparadas con el semáforo tradicional de `42 s` fijos.
+3. **Paso 3: Reparto proporcional del verde útil con mínimo de seguridad (`18 s`).**  
+   Una vez fijado el ciclo $C$, descontamos los `6 s` de amarillo ($G_{\text{útil}} = C - 6$) y repartimos ese tiempo verde en proporción directa a la carga crítica de cada avenida. Para proteger el cruce peatonal y asegurar que ninguna vía quede ahogada por un desbalance extremo, cada fase tiene garantizado un **mínimo obligatorio de `18 s`** (y por tanto un máximo de $G_{\text{útil}} - 18$):
+   $$g_{\text{JP}} = \text{clip}\!\left(G_{\text{útil}} \cdot \frac{D_{\text{JP}}}{D_{\text{JP}} + D_{\text{Avi}}},\; 18,\; G_{\text{útil}} - 18\right), \qquad g_{\text{Avi}} = G_{\text{útil}} - g_{\text{JP}}$$
+
+4. **Paso 4: Mismos tiempos en ambos lados.**  
+   Por practicidad, los dos semáforos del cruce (`J_IZQ` y `J_DER`) usan exactamente el mismo ciclo $C$ y los mismos segundos de verde $(g_{\text{Avi}}, g_{\text{JP}})$. Así cada sentido de la misma avenida avanza al mismo ritmo, evitamos que un lado se quede reteniendo carros frente al otro y mantenemos una regla sencilla de programar y controlar.
+
+> **Ejemplo numérico paso a paso (Desvío del Túnel a las 08:00, bloque de 15 min):**  
+> Supongamos que el modelo predice para el próximo cuarto de hora: `JP baja = 520 UCP`, `JP sube = 310 UCP`, `Aviación izq = 260 UCP` y `Aviación der = 360 UCP`.  
+> 1) **Carga total y ciclo:** $L_{\text{total}} = 520 + 310 + 260 + 360 = 1,450\text{ UCP}$. Como está entre `780` y `1,740`, el ciclo resulta $C = 52 + 20 \times (1450 - 780) / (1740 - 780) = \mathbf{66\text{ s}}$, dejando $G_{\text{útil}} = 66 - 6 = \mathbf{60\text{ s}}$ de verde.  
+> 2) **Carga crítica por avenida:** $D_{\text{JP}} = \max(520, 310) = 520\text{ UCP}$ y $D_{\text{Avi}} = \max(260, 360) = 360\text{ UCP}$.  
+> 3) **Reparto proporcional:** Javier Prado concentra $520 / (520 + 360) = 59.1\%$ de la carga crítica, por lo que recibe $g_{\text{JP}} = 60 \times 0.591 = \mathbf{35\text{ s}}$ y Av. Aviación recibe $g_{\text{Avi}} = 60 - 35 = \mathbf{25\text{ s}}$ (ambos por encima del mínimo de `18 s`). Así, Javier Prado obtiene `10 s` más de prioridad que Aviación y el cruce rota `24 s` más rápido que con el ciclo fijo de `90 s`.
+
+#### 5.4.3. Verificación visual de la regla en funcionamiento (prueba demostrativa con LightGBM)
+
+Antes de pasar a la evaluación estadística completa de la Sección 6 (donde competirán los 3 modelos finalistas frente al semáforo sin ML y al de tiempo fijo en todos los escenarios), esta subsección cumple una **finalidad estrictamente demostrativa y de verificación**: comprobar visualmente que nuestra regla realmente hace en SUMO lo que prometimos en el papel.
+
+Para esta visualización conectamos como modelo de prueba al ganador de la evaluación offline (**`HistGradientBoosting / LightGBM`**) sobre **dos jornadas continuas opuestas (`06:30 a 20:00`, bloques de 15 minutos, semilla `301`)**:
+- **Un día tranquilo (`Demanda Baja`):** para verificar si el controlador acorta el ciclo y evita los tiempos muertos en rojo.
+- **Un día con imprevisto (`Desvío del Túnel`, activo de `07:30 a 11:30`):** para verificar si detecta el desbalance y le cede más segundos de luz verde a Av. Javier Prado justo durante las 4 horas del incidente, y si vuelve a equilibrarse al despejarse el túnel.
+
+La **Tabla 5** y la **Figura 6** muestran los segundos reales de ciclo y luz verde que el controlador fue asignando bloque a bloque a lo largo del día, frente a los `42 s` fijos del semáforo tradicional.
 """)
 
     code(r"""
-# Tabla 5 y Figura 5: Muestra real de cómo la regla adaptativa ajusta el ciclo y el verde cada 5 min
-csv_log_ctrl = RAIZ / "data" / "log_control_adaptativo_muestra.csv"
+# Tabla 5: Decisiones reales del controlador adaptativo (prueba demostrativa con HistGradientBoosting, bloques de 15 min)
+csv_log_ctrl = RAIZ / "data" / "log_control_adaptativo_muestra_15min.csv"
 df_log_ctrl = pd.read_csv(csv_log_ctrl)
 
-# Tabla 5: 6 decisiones reales del controlador durante el Desvío del Túnel (una cada 25 min)
 log_tunel = df_log_ctrl[df_log_ctrl["escenario"] == "Estres_Tunel"].reset_index(drop=True)
-muestra_ctrl = log_tunel.iloc[[2, 8, 13, 18, 23, 29]][[
-    "hora_reloj", "pred_jp_baja", "pred_avi_der", "ciclo_s", "j_izq_verde_jp", "j_izq_verde_avi"
-]].rename(columns={
-    "hora_reloj": "Hora",
-    "pred_jp_baja": "SVR Javier Prado E→O (UCP)",
-    "pred_avi_der": "SVR Aviación E→O (UCP)",
-    "ciclo_s": "Ciclo asignado (s)",
-    "j_izq_verde_jp": "Verde Javier Prado (s)",
-    "j_izq_verde_avi": "Verde Aviación (s)",
-})
-print("Tabla 5. Ejemplo de decisiones del semáforo adaptativo (SVR) durante el Desvío del Túnel")
+horas_clave = ["07:00", "08:00", "09:00", "10:00", "11:00", "12:00", "18:30"]
+muestra_ctrl = (
+    log_tunel[log_tunel["hora_reloj"].isin(horas_clave)][[
+        "hora_reloj", "pred_jp_baja", "pred_avi_der", "ciclo_s", "j_izq_verde_jp", "j_izq_verde_avi"
+    ]]
+    .rename(columns={
+        "hora_reloj": "Hora",
+        "pred_jp_baja": "Pred. JP E→O (UCP)",
+        "pred_avi_der": "Pred. Aviación E→O (UCP)",
+        "ciclo_s": "Ciclo asignado (s)",
+        "j_izq_verde_jp": "Verde Javier Prado (s)",
+        "j_izq_verde_avi": "Verde Aviación (s)",
+    })
+    .reset_index(drop=True)
+)
+print("Tabla 5. Muestra de decisiones cada 15 min del controlador demostrativo (HistGradientBoosting) en Desvío del Túnel")
 muestra_ctrl
 """)
 
     code(r"""
-# Figura 5: Adaptación del verde y del ciclo en tráfico fluido vs. desvío del túnel
+# Figura 6: Verificación visual del reparto de luz verde a lo largo de la jornada continua (06:30 a 20:00)
 log_baja = df_log_ctrl[df_log_ctrl["escenario"] == "Demanda_Baja"].reset_index(drop=True)
 
-fig, axes = plt.subplots(1, 2, figsize=(14.0, 4.1), sharey=True)
+fig, axes = plt.subplots(1, 2, figsize=(14.4, 4.3), sharey=True)
 
-# Panel A: Escenario Demanda Baja (ciclo corto y ágil)
+# Panel A: Escenario Demanda Baja (ciclos cortos durante toda la jornada)
 idx_b = np.arange(len(log_baja))
 axes[0].axhline(42, color="#777777", ls=":", lw=1.5, label="Semáforo fijo actual (42 s)")
-axes[0].plot(idx_b, log_baja["j_izq_verde_jp"], "-o", color="#e15759", lw=1.8, ms=3.2, label="Verde adaptativo: Javier Prado")
-axes[0].plot(idx_b, log_baja["j_izq_verde_avi"], "-s", color="#4e79a7", lw=1.8, ms=3.0, label="Verde adaptativo: Av. Aviación")
+axes[0].axhline(18, color="#aaaaaa", ls="--", lw=1.0, label="Mínimo de seguridad (18 s)")
+axes[0].plot(idx_b, log_baja["j_izq_verde_jp"], "-o", color="#e15759", lw=1.7, ms=3.0, label="Verde adaptativo: Javier Prado")
+axes[0].plot(idx_b, log_baja["j_izq_verde_avi"], "-s", color="#4e79a7", lw=1.7, ms=2.8, label="Verde adaptativo: Av. Aviación")
 axes[0].set_xticks(idx_b[::6])
-axes[0].set_xticklabels(log_baja["hora_reloj"].values[::6], fontsize=8.5)
-axes[0].set_xlabel("Hora del día (Mediodía — Demanda Baja)")
+axes[0].set_xticklabels(log_baja["hora_reloj"].values[::6], fontsize=8.3)
+axes[0].set_xlabel("Hora del día (Demanda Baja, jornada completa)")
 axes[0].set_ylabel("Duración de luz verde por fase (segundos)")
-axes[0].set_ylim(14, 52)
-axes[0].set_title("A. Tráfico fluido: acorta el verde (~24 s) y evita esperas muertas", fontweight="bold")
-axes[0].legend(fontsize=8, loc="upper right", frameon=True)
+axes[0].set_ylim(14, 48)
+axes[0].set_title("A. Día fluido: acorta el verde (21 a 26 s) y elimina esperas muertas", fontweight="bold")
+axes[0].legend(fontsize=7.8, loc="upper right", frameon=True)
 
-# Panel B: Escenario Desvío del Túnel (prioriza Javier Prado durante el incidente)
+# Panel B: Escenario Desvío del Túnel (07:30 a 11:30 sombreado)
 idx_t = np.arange(len(log_tunel))
-axes[1].axvspan(9, 27, color="#ffebcc", alpha=0.75, label="Desvío del túnel activo (07:15–08:45)")
+ini_tun = log_tunel.index[log_tunel["hora_reloj"] == "07:30"][0]
+fin_tun = log_tunel.index[log_tunel["hora_reloj"] == "11:15"][0]
+axes[1].axvspan(ini_tun - 0.5, fin_tun + 0.5, color="#ffebcc", alpha=0.75, label="Desvío del túnel activo (07:30 a 11:30)")
 axes[1].axhline(42, color="#777777", ls=":", lw=1.5, label="Semáforo fijo actual (42 s)")
-axes[1].plot(idx_t, log_tunel["j_izq_verde_jp"], "-o", color="#e15759", lw=1.8, ms=3.2, label="Verde adaptativo: Javier Prado")
-axes[1].plot(idx_t, log_tunel["j_izq_verde_avi"], "-s", color="#4e79a7", lw=1.8, ms=3.0, label="Verde adaptativo: Av. Aviación")
+axes[1].axhline(18, color="#aaaaaa", ls="--", lw=1.0, label="Mínimo de seguridad (18 s)")
+axes[1].plot(idx_t, log_tunel["j_izq_verde_jp"], "-o", color="#e15759", lw=1.7, ms=3.0, label="Verde adaptativo: Javier Prado")
+axes[1].plot(idx_t, log_tunel["j_izq_verde_avi"], "-s", color="#4e79a7", lw=1.7, ms=2.8, label="Verde adaptativo: Av. Aviación")
 axes[1].set_xticks(idx_t[::6])
-axes[1].set_xticklabels(log_tunel["hora_reloj"].values[::6], fontsize=8.5)
-axes[1].set_xlabel("Hora del día (Mañana — Desvío del Túnel)")
-axes[1].set_title("B. Incidente en el túnel: prioriza Javier Prado sobre Aviación", fontweight="bold")
-axes[1].legend(fontsize=7.8, loc="lower right", frameon=True)
+axes[1].set_xticklabels(log_tunel["hora_reloj"].values[::6], fontsize=8.3)
+axes[1].set_xlabel("Hora del día (Desvío del Túnel, jornada completa)")
+axes[1].set_title("B. Incidente en el túnel: prioriza Javier Prado (hasta 34 vs. 22 s)", fontweight="bold")
+axes[1].legend(fontsize=7.6, loc="upper right", frameon=True)
 
-fig.suptitle("Figura 5. Comportamiento en vivo de la regla de asignación dinámica frente al semáforo fijo",
-             fontsize=11.5, fontweight="bold")
+fig.suptitle("Figura 6. Verificación visual de la asignación dinámica de luz verde frente al semáforo fijo (prueba con LightGBM)",
+             fontsize=11.3, fontweight="bold")
 plt.tight_layout()
 plt.show()
+""")
+
+    md(r"""
+**Qué confirma esta verificación visual (Tabla 5 y Figura 6):**
+- **En el día fluido (`Demanda Baja`, Panel A):** el controlador mantiene ciclos ágiles de `52 a 58 s` durante las `13.5 horas` (verdes de `21 a 26 s` por avenida, siempre por encima del mínimo de `18 s`). Solo por eliminar los largos tiempos muertos en rojo frente a pistas despejadas, en esta corrida demostrativa la espera promedio cayó de **`16.06 s` a `10.43 s` (`-35.1%`)**.
+- **En el incidente del túnel (`Desvío del Túnel`, Panel B y Tabla 5):** antes del desvío (`07:00`), Av. Aviación recibe más verde (`33 s` frente a `29 s`); apenas entra el flujo desviado (`07:30 a 11:30`), el controlador invierte la prioridad y llega a darle hasta **`34 s` a Javier Prado frente a `22 s` a Aviación** (`+12 s` de ventaja a las `09:00`), para luego volver a equilibrar ambos ejes al reabrirse el túnel (`12:00` en adelante). En esta jornada demostrativa, esa adaptación recortó la espera promedio de **`29.67 s` a `24.88 s` (`-16.1%`)**.
+
+Con la regla verificada visualmente y sin saltos erráticos ni bloqueos en el puente, estamos listos para pasar a la **Sección 6**, donde evaluaremos de forma rigurosa los **3 modelos finalistas de ML**, el **controlador adaptativo sin ML** y el **semáforo de tiempo fijo** sobre todos los escenarios y múltiples semillas.
 """)
 
     # =========================================================================
@@ -829,11 +888,22 @@ plt.show()
 
 ### 6.1. Resultados de la Línea Base (Semáforo Actual de Tiempo Fijo)
 
-La **Tabla 6** y la **Figura 6** resumen el desempeño actual del cruce bajo tiempos fijos (`42 s` de verde por fase). Estos valores serán nuestra referencia directa para medir en qué porcentaje logramos reducir los tiempos de espera y las emisiones cuando comparemos ambos sistemas sobre 10 corridas pareadas.
+Antes de probar cualquier algoritmo adaptativo, analizamos cómo rinde hoy la intersección **Av. Javier Prado Este × Av. Aviación** bajo el semáforo tradicional de **tiempos fijos (`42 s` de verde por fase, ciclo de `90 s`)** a lo largo de la jornada continua de **`13.5 horas` (`06:30 a 20:00`)**.
+
+La **Tabla 6** desglosa el comportamiento del **Día Hábil Base (Jueves)** en sus cinco franjas horarias (las tres franjas medidas en campo más los dos valles intermedios reconstruidos) junto con el total de la jornada, y la **Figura 7** contrasta ese perfil horario contra el tiempo de espera que sufre el semáforo fijo en los **6 escenarios completos** que evaluaremos en la siguiente subsección.
 """)
 
     code(r"""
-# Tabla 6: Indicadores consolidados de la Línea Base (Semáforo Tiempo Fijo — Jueves)
+# Tabla 6: Indicadores consolidados de la Línea Base (Semáforo Tiempo Fijo, Jueves continuo 06:30 a 20:00)
+orden_franjas = ["manana", "valle_manana", "mediodia", "valle_tarde", "tarde_noche"]
+nombres_franjas = {
+    "manana":       "Mañana punta (06:30 a 09:30)",
+    "valle_manana": "Valle mañana (09:30 a 12:00)",
+    "mediodia":     "Mediodía (12:00 a 15:00)",
+    "valle_tarde":  "Valle tarde (15:00 a 17:00)",
+    "tarde_noche":  "Tarde y noche (17:00 a 20:00)",
+}
+
 resumen_base = (
     df_viajes_base.groupby("periodo")
     .agg(
@@ -844,297 +914,513 @@ resumen_base = (
         CO2_total_kg=("CO2_mg", lambda s: s.sum() / 1e6),
         combustible_L=("fuel_mg", lambda s: s.sum() / 750_000.0),
     )
-    .reindex(["manana", "mediodia", "tarde_noche"])
-    .round(1)
-    .rename(columns={
-        "vehiculos": "Vehículos simulados",
-        "espera_media_s": "Espera promedio (s)",
-        "espera_p95_s": "Espera alta P95 (s)",
-        "demora_media_s": "Tiempo perdido prom. (s)",
-        "CO2_total_kg": "Emisiones CO2 (kg)",
-        "combustible_L": "Combustible (L)",
-    })
+    .reindex(orden_franjas)
 )
-resumen_base.index = ["Mañana (06:30–09:30)", "Mediodía (12:00–15:00)", "Tarde–Noche (17:00–20:00)"]
 
-print("Tabla 6. Desempeño de referencia de la Línea Base (Semáforo Tiempo Fijo — Jueves)")
-resumen_base
+fila_total_base = pd.DataFrame([{
+    "vehiculos": len(df_viajes_base),
+    "espera_media_s": df_viajes_base["waitingTime"].mean(),
+    "espera_p95_s": np.percentile(df_viajes_base["waitingTime"], 95),
+    "demora_media_s": df_viajes_base["timeLoss"].mean(),
+    "CO2_total_kg": df_viajes_base["CO2_mg"].sum() / 1e6,
+    "combustible_L": df_viajes_base["fuel_mg"].sum() / 750_000.0,
+}], index=["Jornada completa (06:30 a 20:00)"])
+
+resumen_base.index = [nombres_franjas[k] for k in resumen_base.index]
+resumen_base_tbl = pd.concat([resumen_base, fila_total_base]).round(1).rename(columns={
+    "vehiculos": "Vehículos simulados",
+    "espera_media_s": "Espera promedio (s)",
+    "espera_p95_s": "Espera alta P95 (s)",
+    "demora_media_s": "Tiempo perdido prom. (s)",
+    "CO2_total_kg": "Emisiones CO2 (kg)",
+    "combustible_L": "Combustible (L)",
+})
+resumen_base_tbl["Vehículos simulados"] = resumen_base_tbl["Vehículos simulados"].astype(int)
+
+print("Tabla 6. Desempeño de referencia de la Línea Base (Semáforo Tiempo Fijo, Jueves continuo de 13.5 h)")
+resumen_base_tbl
 """)
 
     code(r"""
-# Figura 6: Espera promedio y tiempo perdido por vehículo en la Línea Base
-fig, ax = plt.subplots(figsize=(8.8, 4.0))
-etiquetas_b = ["Mañana\n(06:30–09:30)", "Mediodía\n(12:00–15:00)", "Tarde–Noche\n(17:00–20:00)"]
-x = np.arange(3)
-w = 0.34
+# Carga de la evaluación completa de los 5 protocolos (90 simulaciones continuas de 13.5 h)
+from analisis_impacto import (
+    construir_analisis_completo,
+    ORDEN_ESCENARIOS,
+    NOMBRES_ESCENARIOS,
+    ETIQUETAS_CORTAS_ESC,
+    NOMBRES_PROTOCOLOS,
+)
+from scipy import stats
 
-b1 = ax.bar(x - w / 2, resumen_base["Espera promedio (s)"], width=w, label="Espera promedio detenido (s)", color="#4e79a7")
-b2 = ax.bar(x + w / 2, resumen_base["Tiempo perdido prom. (s)"], width=w, label="Tiempo perdido total (s)", color="#e15759")
+csv_eval_15m = RAIZ / "data" / "evaluacion_pareada_15min.csv"
+df_eval = pd.read_csv(csv_eval_15m)
+prot_ganador, df_glob, df_est, df_imp, df_desc = construir_analisis_completo(df_eval)
+
+# Figura 7: (A) Perfil horario del Jueves Base (Tiempo Fijo) | (B) Espera en Tiempo Fijo en los 6 escenarios completos
+fig, axes = plt.subplots(1, 2, figsize=(14.4, 4.4))
+
+# Panel A: 5 franjas del Jueves Base
+etq_f = ["Mañana\n06:30-09:30", "Valle AM\n09:30-12:00", "Mediodía\n12:00-15:00", "Valle PM\n15:00-17:00", "Tarde-Noche\n17:00-20:00"]
+x_a = np.arange(5)
+w_a = 0.36
+esp_fr = resumen_base["espera_media_s"].values
+dem_fr = resumen_base["demora_media_s"].values
+
+b1 = axes[0].bar(x_a - w_a / 2, esp_fr, width=w_a, label="Espera detenido (s)", color="#4e79a7")
+b2 = axes[0].bar(x_a + w_a / 2, dem_fr, width=w_a, label="Tiempo perdido total (s)", color="#e15759")
 for bar in list(b1) + list(b2):
-    ax.text(bar.get_x() + bar.get_width() / 2, bar.get_height() + 1.2,
-            f"{bar.get_height():.1f} s", ha="center", fontsize=8.5, fontweight="bold")
+    axes[0].text(bar.get_x() + bar.get_width() / 2, bar.get_height() + 1.0,
+                 f"{bar.get_height():.1f}", ha="center", fontsize=7.8, fontweight="bold")
 
-ax.set_xticks(x)
-ax.set_xticklabels(etiquetas_b)
-ax.set_ylabel("Segundos por vehículo")
-ax.set_ylim(0, resumen_base["Tiempo perdido prom. (s)"].max() * 1.2)
-ax.set_title("Figura 6. Tiempo de espera y demora por vehículo en la Línea Base (Tiempo Fijo)", fontweight="bold")
-ax.legend(frameon=True, fontsize=8.5)
+axes[0].set_xticks(x_a)
+axes[0].set_xticklabels(etq_f, fontsize=8.3)
+axes[0].set_ylabel("Segundos por vehículo")
+axes[0].set_ylim(0, max(dem_fr) * 1.20)
+axes[0].set_title("A. Jueves Base por franja horaria (Tiempo Fijo 42/42 s)", fontweight="bold")
+axes[0].legend(frameon=True, fontsize=8.2)
+
+# Panel B: Espera promedio bajo Tiempo Fijo en los 6 escenarios completos (promedio de 3 semillas)
+etq_esc_b = [ETIQUETAS_CORTAS_ESC[e] for e in df_est["escenario_cod"]]
+colores_b = ["#4e79a7", "#4e79a7", "#4e79a7", "#f28e2b", "#f28e2b", "#f28e2b"]
+x_b = np.arange(len(df_est))
+bars_b = axes[1].bar(x_b, df_est["Fijo (s)"], width=0.58, color=colores_b, edgecolor="#333333", lw=0.6)
+for bar in bars_b:
+    axes[1].text(bar.get_x() + bar.get_width() / 2, bar.get_height() + 0.9,
+                 f"{bar.get_height():.1f} s", ha="center", fontsize=8.3, fontweight="bold")
+
+axes[1].axvline(2.5, color="#888888", ls="--", lw=1.1)
+axes[1].text(1.0, df_est["Fijo (s)"].max() * 1.11, "Días cotidianos", ha="center", fontsize=8.4, fontweight="bold", color="#2c5985")
+axes[1].text(4.0, df_est["Fijo (s)"].max() * 1.11, "Escenarios atípicos", ha="center", fontsize=8.4, fontweight="bold", color="#b85d00")
+axes[1].set_xticks(x_b)
+axes[1].set_xticklabels(etq_esc_b, fontsize=8.0)
+axes[1].set_ylabel("Espera promedio detenido (s / vehículo)")
+axes[1].set_ylim(0, df_est["Fijo (s)"].max() * 1.22)
+axes[1].set_title("B. Espera bajo Tiempo Fijo en los 6 escenarios (13.5 h)", fontweight="bold")
+
+fig.suptitle("Figura 7. Diagnóstico de la Línea Base actual (Semáforo de Tiempo Fijo 42/42 s)",
+             fontsize=11.5, fontweight="bold")
 plt.tight_layout()
 plt.show()
 """)
 
     md(r"""
-### 6.2. Comparativa Final: Semáforo de Tiempo Fijo vs. Semáforo Adaptativo ML (SVR)
+**Qué revela la Línea Base (Tabla 6 y Figura 7):**
+- En un **Jueves Base continuo (`58,809 vehículos` entre `06:30 y 20:00`)**, el semáforo fijo acumula **`24.1 s` de espera promedio** (`44.1 s` de tiempo perdido total), **`26,107 kg` de $\text{CO}_2$** y **`11,063 L` de combustible** en una sola jornada.
+- El contraste interno del día evidencia la rigidez del plan fijo: mientras en la **mañana punta (`06:30 a 09:30`)** la espera escala hasta **`34.1 s`** (`P95 = 84 s`), en los **valles (`09:30 a 15:00`)** cae a **`17.6 a 18.3 s`**, pero los vehículos siguen esperando frente a ciclos largos de `90 s`.
+- Al extender el diagnóstico a los **6 escenarios de jornada completa** (Figura 7B), el semáforo fijo recorre desde **`16.0 s`** en un día fluido (*Demanda Baja*) hasta **`30.3 a 38.0 s`** en contingencias atípicas (*Desvío del Túnel*, *Sobrecarga de Buses* y *Evento Masivo*) y **`46.3 s`** en un día pesado (*Demanda Alta*).
 
-#### 6.2.1. Diseño experimental pareado y resultados estadísticos (10 semillas por escenario)
+---
 
-Para garantizar una comparación justa y evitar que una corrida sea "más fácil" que otra por pura casualidad, aplicamos un **experimento pareado** sobre **10 semillas aleatorias nuevas nunca vistas** durante el entrenamiento ni la selección de modelos (semillas `301` a `310`), cubriendo los **6 escenarios operativos** (`120` simulaciones de 3 horas = `360 horas` simuladas en total):
+### 6.2. Comparativa de los 5 Protocolos en SUMO: Tiempo Fijo vs. Adaptativo sin ML vs. Top 3 ML
 
-- En cada par de corridas con la misma semilla, llegan **exactamente los mismos vehículos** (autos, buses, camiones y motos) en el mismo segundo exacto; lo único que cambia es quién controla los semáforos: el **Tiempo Fijo actual (`42/42 s`)** frente a nuestro **Semáforo Adaptativo ML (SVR)**.
-- Para verificar que las mejoras no se deban al azar, aplicamos dos pruebas pareadas complementarias sobre las 10 semillas de cada escenario: la **prueba *t* de Student pareada** (paramétrica) y la **prueba de rangos con signo de Wilcoxon** (no paramétrica), con nivel de significancia $\alpha = 0.05$.
+#### 6.2.1. Diseño experimental pareado y contraste de la hipótesis de la Sección 5.3.4
+
+Para responder con rigor dos preguntas centrales del proyecto, (1) **si el líder predictivo offline (`HistGradientBoosting / LightGBM`) realmente resulta ser el mejor al tomar el control del semáforo** y (2) **cuánto ahorro extra aporta el *Machine Learning* por encima de una regla adaptativa sin predicción**, ejecutamos una competencia controlada en **SUMO** con **5 protocolos** sobre exactamente las mismas llegadas vehiculares:
+
+1. **Tiempo Fijo (`42/42 s`):** situación actual de referencia (`ciclo = 90 s`).
+2. **Adaptativo sin ML (reactivo):** usa exactamente nuestra misma regla matemática de asignación (Sección 5.4.2), pero en lugar de predecir los próximos 15 minutos asume simplemente la carga UCP del bloque que acaba de terminar (persistencia).
+3. **Adaptativo + `HistGradientBoosting / LightGBM`:** #1 del ranking offline (Tabla 4).
+4. **Adaptativo + `Random Forest`:** #2 del ranking offline.
+5. **Adaptativo + `SVR (RBF)`:** #3 del ranking offline.
+
+Cada protocolo fue evaluado en los **6 escenarios de jornada continua (`13.5 horas`, `06:30 a 20:00`)** utilizando **3 semillas aleatorias nuevas nunca vistas** durante el entrenamiento ni la selección de modelos (`semillas 301, 302 y 303`). Esto suma **`90` simulaciones de día completo (`1,215 horas` simuladas y más de `5 millones` de viajes vehiculares individuales)**.
+
+Para obtener una métrica global que refleje un año operativo real en San Borja (`365 días`), ponderamos los 6 escenarios según una composición anual realista de **`315 días cotidianos`** (`180` Jueves Base, `80` Demanda Alta, `55` Demanda Baja) y **`50 días atípicos`** (`17` Desvío del Túnel, `17` Sobrecarga de Buses, `16` Evento Masivo). Además, aplicamos **pruebas estadísticas pareadas (*t* de Student y Wilcoxon)** tanto escenario por escenario como sobre el conjunto global de las **`18` jornadas pareadas (`6 escenarios × 3 semillas`)**.
 """)
 
     code(r"""
-# Carga de evaluación pareada (120 simulaciones = 6 escenarios x 10 semillas x 2 controles)
-from controlador_adaptativo import evaluar_escenarios_pareados
-from analisis_impacto import construir_resumen_pareado, NOMBRES_CASOS
-
-RECORRER_EVAL = False
-csv_eval = RAIZ / "data" / "evaluacion_pareada_semaforo.csv"
-csv_est = RAIZ / "data" / "resumen_estadistico_pareado.csv"
-csv_imp = RAIZ / "data" / "resumen_impacto_economico.csv"
-
-if RECORRER_EVAL or not csv_eval.exists():
-    df_eval = evaluar_escenarios_pareados(
-        DIR_SUMO, RAIZ / "models" / "mejor_modelo_ucp.joblib", RAIZ / "data",
-        semillas=list(range(301, 311)), max_workers=6, reanudar=True
-    )
-else:
-    df_eval = pd.read_csv(csv_eval)
-
-df_est, df_imp = construir_resumen_pareado(df_eval)
-df_est.to_csv(csv_est, index=False, encoding="utf-8")
-df_imp.to_csv(csv_imp, index=False, encoding="utf-8")
-
-# Conteo de semillas con mejora por escenario (victorias sobre 10)
-piv_sem = (
-    df_eval.pivot(index=["escenario", "periodo", "semilla"], columns="modo_control", values="espera_media_s")
-    .reset_index()
-)
-piv_sem["red_pct"] = (piv_sem["fijo"] - piv_sem["adaptativo_ml"]) / piv_sem["fijo"] * 100.0
-piv_sem["gano"] = piv_sem["fijo"] > piv_sem["adaptativo_ml"]
-victorias_map = piv_sem.groupby(["escenario", "periodo"])["gano"].sum().to_dict()
+# Tabla 7: Ranking global ponderado anual (365 días) y prueba pareada global (18 jornadas = 6 escenarios x 3 semillas)
+piv_global = df_eval.pivot(index=["escenario", "semilla"], columns="protocolo", values="espera_media_s")
 
 def _fmt_p(p):
+    if pd.isna(p):
+        return "-"
     return "< 0.001" if p < 0.001 else f"{p:.3f}"
 
-tabla7 = pd.DataFrame({
-    "Escenario": df_est["Escenario"],
-    "Espera Fijo (s)": [f"{m:.1f} ± {s:.1f}" for m, s in zip(df_est["Espera Fijo (s)"], df_est["DE Fijo (s)"])],
-    "Espera SVR (s)": [f"{m:.1f} ± {s:.1f}" for m, s in zip(df_est["Espera SVR (s)"], df_est["DE SVR (s)"])],
-    "Reducción Espera": [f"-{v:.1f}%" for v in df_est["Reducción Espera (%)"]],
-    "Reducción Demora": [f"-{v:.1f}%" for v in df_est["Reducción Demora (%)"]],
-    "P95 (Fijo → SVR)": [f"{a:.0f} → {b:.0f} s" for a, b in zip(df_est["Espera P95 Fijo (s)"], df_est["Espera P95 SVR (s)"])],
-    "p (t-test)": [_fmt_p(p) for p in df_est["p_ttest"]],
-    "p (Wilcoxon)": [_fmt_p(p) for p in df_est["p_wilcoxon"]],
-    "Victorias (de 10)": [f"{victorias_map[(e, p)]}/10" for e, p in zip(df_est["escenario_cod"], df_est["periodo_cod"])],
-})
+p_vs_fijo_list, p_vs_sinml_list, vic_fijo_list, vic_sinml_list = [], [], [], []
+for prot in df_glob["protocolo"]:
+    if prot == "fijo":
+        p_vs_fijo_list.append("-")
+        p_vs_sinml_list.append("-")
+        vic_fijo_list.append("-")
+        vic_sinml_list.append("-")
+    else:
+        _, p_f = stats.ttest_rel(piv_global["fijo"], piv_global[prot])
+        v_f = int((piv_global["fijo"] > piv_global[prot]).sum())
+        p_vs_fijo_list.append(_fmt_p(p_f))
+        vic_fijo_list.append(f"{v_f}/18")
+        if prot == "sin_ml":
+            p_vs_sinml_list.append("-")
+            vic_sinml_list.append("-")
+        else:
+            _, p_s = stats.ttest_rel(piv_global["sin_ml"], piv_global[prot])
+            v_s = int((piv_global["sin_ml"] > piv_global[prot]).sum())
+            p_vs_sinml_list.append(_fmt_p(p_s))
+            vic_sinml_list.append(f"{v_s}/18")
 
-print("Tabla 7. Comparación pareada Tiempo Fijo vs. Semáforo Adaptativo ML (SVR) — 10 semillas nuevas por escenario")
+tabla7 = pd.DataFrame({
+    "Protocolo": df_glob["Protocolo"],
+    "Espera anual pond. (s)": df_glob["Espera pond. anual (s)"],
+    "Prom. cotidianos (s)": df_glob["Espera cotidianos (s)"],
+    "Prom. atípicos (s)": df_glob["Espera atípicos (s)"],
+    "Red. vs. Fijo (%)": [f"-{v:.2f}%" if v > 0 else "0.00%" for v in df_glob["Reducción vs. Fijo (%)"]],
+    "CO2 anual (t)": df_glob["CO2 anual (t)"],
+    "p global vs. Fijo": p_vs_fijo_list,
+    "p global vs. Sin ML": p_vs_sinml_list,
+    "Victorias vs. Sin ML": vic_sinml_list,
+}).sort_values("Espera anual pond. (s)").reset_index(drop=True)
+
+print(f"Tabla 7. Ranking global en SUMO de los 5 protocolos (90 simulaciones de 13.5 h = 1,215 h; ganador: {NOMBRES_PROTOCOLOS[prot_ganador]})")
 tabla7
 """)
 
     code(r"""
-# Figura 7: (A) Espera promedio Fijo vs. SVR con % de reducción | (B) Consistencia entre las 10 semillas pareadas
-ETIQUETAS_CORTAS = {
-    ("Demanda_Baja", "mediodia"):    "Demanda Baja\n(Mediodía fluido)",
-    ("Estres_Tunel", "manana"):      "Desvío del Túnel\n(Estrés asimétrico)",
-    ("Base_Jueves",  "tarde_noche"): "Día Hábil Base\n(Tarde–Noche)",
-    ("Base_Jueves",  "manana"):      "Día Hábil Base\n(Mañana punta)",
-    ("Demanda_Alta", "manana"):      "Demanda Alta\n(Saturación)",
-    ("Estres_Buses", "manana"):      "Sobrecarga de Buses\n(Est. La Cultura)",
+# Tabla 8: Detalle por escenario de los 5 protocolos (promedio de las 3 semillas nuevas 301-303)
+tabla8 = pd.DataFrame({
+    "Escenario (13.5 h)": df_est["Escenario"],
+    "Fijo (s)": df_est["Fijo (s)"],
+    "Sin ML (s)": df_est["Sin ML (s)"],
+    "LightGBM (s)": df_est["LightGBM (s)"],
+    "Random Forest (s)": df_est["Random Forest (s)"],
+    "SVR (s)": df_est["SVR (s)"],
+    "Mejor ML": df_est["Mejor ML esc."],
+    "Red. RF vs. Fijo": [f"-{v:.1f}%" for v in df_est["Red. vs Fijo (%)"]],
+    "Extra RF vs. Sin ML": [f"+{v:.2f}%" for v in df_est["Extra ML vs SinML (%)"]],
+    "P95 (Fijo → RF)": [f"{a:.0f} → {b:.0f} s" for a, b in zip(df_est["P95 Fijo (s)"], df_est["P95 Ganador (s)"])],
+    "p t-test (RF vs. Fijo)": [_fmt_p(p) for p in df_est["p_ttest_vs_fijo"]],
+})
+
+print("Tabla 8. Espera promedio por escenario (s/veh) para los 5 protocolos y ventaja del ganador global (Random Forest)")
+tabla8
+""")
+
+    code(r"""
+# Figura 8 (Gráfico Principal): Espera promedio de los 5 protocolos en los 6 escenarios completos (3 semillas pareadas)
+prots_orden = ["fijo", "sin_ml", "ml_svr", "ml_hgb", "ml_rf"]
+etq_prots = {
+    "fijo":   "Tiempo Fijo (42/42 s)",
+    "sin_ml": "Adaptativo sin ML (reactivo)",
+    "ml_svr": "Adaptativo + SVR (RBF)",
+    "ml_hgb": "Adaptativo + LightGBM",
+    "ml_rf":  "Adaptativo + Random Forest (Ganador)",
+}
+col_prots = {
+    "fijo":   "#7f8c8d",
+    "sin_ml": "#f28e2b",
+    "ml_svr": "#9c755f",
+    "ml_hgb": "#4e79a7",
+    "ml_rf":  "#1b7837",
 }
 
-orden_fig7 = [
-    ("Demanda_Baja", "mediodia"),
-    ("Estres_Tunel", "manana"),
-    ("Base_Jueves",  "tarde_noche"),
-    ("Base_Jueves",  "manana"),
-    ("Demanda_Alta", "manana"),
-    ("Estres_Buses", "manana"),
-]
-df_ord = pd.DataFrame([
-    df_est[(df_est["escenario_cod"] == e) & (df_est["periodo_cod"] == p)].iloc[0]
-    for e, p in orden_fig7
-]).iloc[::-1].reset_index(drop=True)
+piv_med = df_eval.pivot_table(index="escenario", columns="protocolo", values="espera_media_s", aggfunc="mean").reindex(ORDEN_ESCENARIOS)
+piv_std = df_eval.pivot_table(index="escenario", columns="protocolo", values="espera_media_s", aggfunc="std").reindex(ORDEN_ESCENARIOS)
 
-etqs = [ETIQUETAS_CORTAS[(e, p)] for e, p in zip(df_ord["escenario_cod"], df_ord["periodo_cod"])]
-y_pos = np.arange(len(df_ord))
-h = 0.36
+fig, ax = plt.subplots(figsize=(14.8, 5.4))
 
-fig, axes = plt.subplots(1, 2, figsize=(14.4, 4.9), sharey=True)
+# Fondo suave para distinguir Días Cotidianos vs. Escenarios Atípicos
+ax.axvspan(2.5, 5.55, color="#fff5eb", alpha=0.75, zorder=0)
+ax.axvline(2.5, color="#c97a2b", ls="--", lw=1.2, alpha=0.8, zorder=1)
 
-# Panel A: Espera promedio Tiempo Fijo vs. Semáforo Adaptativo SVR
-b1 = axes[0].barh(y_pos + h / 2, df_ord["Espera Fijo (s)"], height=h, color="#8c96a0", label="Tiempo Fijo actual (42/42 s)")
-b2 = axes[0].barh(y_pos - h / 2, df_ord["Espera SVR (s)"],  height=h, color="#2b8cbe", label="Semáforo Adaptativo ML (SVR)")
+x = np.arange(len(ORDEN_ESCENARIOS))
+w = 0.155
+offsets = np.linspace(-2 * w, 2 * w, len(prots_orden))
 
-for i, row in df_ord.iterrows():
-    xmax = max(row["Espera Fijo (s)"], row["Espera SVR (s)"])
-    axes[0].text(xmax + 1.4, i, f"-{row['Reducción Espera (%)']:.1f}%", va="center",
-                 fontsize=8.6, fontweight="bold", color="#1b7837")
+for off, prot in zip(offsets, prots_orden):
+    vals = piv_med[prot].values
+    errs = piv_std[prot].values
+    lw_edge = 1.2 if prot == "ml_rf" else 0.5
+    edge_c = "#00441b" if prot == "ml_rf" else "#333333"
+    bars = ax.bar(
+        x + off, vals, width=w, yerr=errs, capsize=2.5,
+        color=col_prots[prot], edgecolor=edge_c, lw=lw_edge,
+        error_kw=dict(ecolor="#444444", lw=0.85, alpha=0.75),
+        label=etq_prots[prot], zorder=3
+    )
+    # Etiqueta directa en Fijo y Random Forest (ganador) para lectura limpia
+    if prot in ("fijo", "ml_rf"):
+        for bar, err in zip(bars, errs):
+            ax.text(
+                bar.get_x() + bar.get_width() / 2,
+                bar.get_height() + err + 0.55,
+                f"{bar.get_height():.1f}",
+                ha="center", va="bottom", fontsize=7.6,
+                fontweight="bold", color="#00441b" if prot == "ml_rf" else "#444444"
+            )
 
-axes[0].set_yticks(y_pos)
-axes[0].set_yticklabels(etqs, fontsize=8.8)
-axes[0].set_xlabel("Tiempo de espera promedio detenido (segundos / vehículo)")
-axes[0].set_xlim(0, df_ord["Espera Fijo (s)"].max() * 1.24)
-axes[0].set_title("A. Espera promedio por escenario (media de 10 semillas)", fontweight="bold")
-axes[0].legend(fontsize=8.2, loc="upper right", frameon=True)
+# Insignia de reducción total (Random Forest vs. Tiempo Fijo) arriba de cada escenario
+for i, esc in enumerate(ORDEN_ESCENARIOS):
+    row_e = df_est[df_est["escenario_cod"] == esc].iloc[0]
+    top_y = piv_med.loc[esc].max() + piv_std.loc[esc].max() + 3.7
+    ax.text(
+        i, top_y,
+        f"RF vs. Fijo: -{row_e['Red. vs Fijo (%)']:.1f}%\n(Extra ML: +{row_e['Extra ML vs SinML (%)']:.1f}%)",
+        ha="center", va="bottom", fontsize=7.7, fontweight="bold", color="#1b7837",
+        bbox=dict(boxstyle="round,pad=0.25", facecolor="#eef8f0", edgecolor="#8cc89c", lw=0.8)
+    )
 
-# Panel B: Distribución de % de mejora en las 10 semillas individuales (boxplot + puntos pareados)
-datos_box = []
-for e, p in zip(df_ord["escenario_cod"], df_ord["periodo_cod"]):
-    vals = piv_sem[(piv_sem["escenario"] == e) & (piv_sem["periodo"] == p)]["red_pct"].values
-    datos_box.append(vals)
+ymax_plot = (piv_med.max().max() + piv_std.max().max()) * 1.24
+ax.text(1.0, ymax_plot * 0.935, "ESCENARIOS COTIDIANOS (315 días / año)", ha="center",
+        fontsize=9.0, fontweight="bold", color="#2c5985")
+ax.text(4.0, ymax_plot * 0.935, "ESCENARIOS ATÍPICOS DE ESTRÉS (50 días / año)", ha="center",
+        fontsize=9.0, fontweight="bold", color="#b85d00")
 
-axes[1].axvline(0, color="#c0392b", ls="--", lw=1.2, alpha=0.8, label="Sin cambio (0%)")
-bp = axes[1].boxplot(datos_box, positions=y_pos, orientation="horizontal", widths=0.48, patch_artist=True,
-                     showfliers=False, manage_ticks=False,
-                     boxprops=dict(facecolor="#d9f0d3", edgecolor="#1b7837", lw=1.2),
-                     medianprops=dict(color="#00441b", lw=1.8),
-                     whiskerprops=dict(color="#1b7837", lw=1.1),
-                     capprops=dict(color="#1b7837", lw=1.1))
-for i, vals in enumerate(datos_box):
-    jitter = np.linspace(-0.14, 0.14, len(vals))
-    colores_pts = ["#1b7837" if v > 0 else "#c0392b" for v in vals]
-    axes[1].scatter(vals, np.full_like(vals, i) + jitter, c=colores_pts, s=26, alpha=0.85, zorder=4)
+ax.set_xticks(x)
+ax.set_xticklabels([ETIQUETAS_CORTAS_ESC[e] for e in ORDEN_ESCENARIOS], fontsize=8.8)
+ax.set_xlim(-0.55, 5.55)
+ax.set_ylim(0, ymax_plot)
+ax.set_ylabel("Tiempo de espera promedio detenido (segundos / vehículo)")
+ax.set_title("Figura 8. Comparación de tiempos de espera de los 5 protocolos en los 6 escenarios de jornada completa (3 semillas pareadas)",
+             fontsize=11.3, fontweight="bold", pad=34)
+ax.legend(loc="upper center", bbox_to_anchor=(0.5, 1.115), ncol=5, fontsize=8.0, frameon=True, facecolor="white", framealpha=0.96)
+ax.grid(axis="y", ls=":", alpha=0.45, zorder=0)
+plt.tight_layout()
+plt.show()
+""")
 
-axes[1].set_xlabel("Reducción de espera en cada semilla pareada (% — positivo = mejora)")
-axes[1].set_title("B. Consistencia entre las 10 semillas nuevas (58/60 corridas ganadas)", fontweight="bold")
-axes[1].legend(fontsize=8.2, loc="lower right", frameon=True)
+    code(r"""
+# Figura 9 (Hallazgos clave): (A) MAE Offline vs. Espera Online en SUMO (Inversión del ranking) | (B) Ganancia pura del ML sobre Sin ML
+fig, axes = plt.subplots(1, 2, figsize=(14.6, 4.7))
 
-fig.suptitle("Figura 7. Evaluación pareada Tiempo Fijo vs. Semáforo Adaptativo ML (SVR) en los 6 escenarios",
-             fontsize=11.5, fontweight="bold")
+# Panel A: Validación de la hipótesis de 5.3.4 (MAE Estrés Offline vs. Espera en Escenarios Atípicos en SUMO)
+mapa_offline = {
+    "ml_hgb": ("HistGradientBoosting\n(LightGBM)", "HistGradientBoosting (LightGBM)", "#4e79a7", "o"),
+    "ml_rf":  ("Random Forest\n(Ganador SUMO)",    "Random Forest",                   "#1b7837", "D"),
+    "ml_svr": ("SVR (RBF)",                        "SVR (RBF)",                       "#9c755f", "s"),
+}
+sinml_atip = float(df_glob.loc[df_glob["protocolo"] == "sin_ml", "Espera atípicos (s)"].iloc[0])
+
+axes[0].axhline(sinml_atip, color="#f28e2b", ls="--", lw=1.6, label=f"Referencia Adaptativo sin ML ({sinml_atip:.2f} s)")
+axes[0].axhspan(sinml_atip, 33.15, color="#fdecea", alpha=0.55, zorder=0)
+axes[0].text(22.45, 32.97, "Zona peor que Adaptativo sin ML", ha="left", va="center",
+             fontsize=8.0, color="#b03a2e", fontweight="bold")
+
+for cod, (etq_pt, mod_csv, col, mk) in mapa_offline.items():
+    mae_off = float(df_res_ml.loc[df_res_ml["Modelo"] == mod_csv, "MAE_Estres"].iloc[0])
+    esp_on = float(df_glob.loc[df_glob["protocolo"] == cod, "Espera atípicos (s)"].iloc[0])
+    axes[0].scatter(mae_off, esp_on, s=165, color=col, marker=mk, edgecolor="#222222", lw=1.0, zorder=4)
+    dx, dy = (0.35, -0.22) if cod == "ml_rf" else ((0.35, 0.06) if cod == "ml_hgb" else (-0.45, 0.16))
+    ha_txt = "right" if cod == "ml_svr" else "left"
+    axes[0].annotate(
+        f"{etq_pt}\nOffline MAE: {mae_off:.2f} | SUMO: {esp_on:.2f} s",
+        xy=(mae_off, esp_on), xytext=(mae_off + dx, esp_on + dy),
+        ha=ha_txt, va="center", fontsize=8.0, fontweight="bold", color=col,
+        bbox=dict(boxstyle="round,pad=0.25", facecolor="white", edgecolor=col, alpha=0.92, lw=0.9),
+        arrowprops=dict(arrowstyle="->", color=col, lw=0.9)
+    )
+
+axes[0].set_xlim(22.2, 30.2)
+axes[0].set_ylim(31.35, 33.15)
+axes[0].set_xlabel("Error MAE offline en Prueba de Estrés (UCP / 15 min, menor es mejor)")
+axes[0].set_ylabel("Espera promedio en SUMO en escenarios atípicos (s / veh)")
+axes[0].set_title("A. Hipótesis 5.3.4 confirmada: LightGBM gana offline, Random Forest gana en SUMO", fontweight="bold", fontsize=9.6)
+axes[0].legend(loc="lower right", fontsize=8.0, frameon=True)
+axes[0].grid(ls=":", alpha=0.5)
+
+# Panel B: Aporte puro del ML sobre la regla adaptativa sola (Sin ML - ML, en segundos/vehículo)
+modelos_b = [("ml_rf", "Random Forest (6/6 positivos)", "#1b7837"),
+             ("ml_hgb", "LightGBM (5/6 positivos)", "#4e79a7"),
+             ("ml_svr", "SVR RBF (4/6 positivos)", "#9c755f")]
+y_b = np.arange(len(ORDEN_ESCENARIOS))
+h_b = 0.25
+offs_b = [h_b, 0.0, -h_b]
+
+axes[1].axvline(0, color="#c0392b", ls="--", lw=1.4, zorder=2)
+axes[1].axvspan(-1.75, 0, color="#fdecea", alpha=0.45, zorder=0)
+
+for (cod, lbl, col), off in zip(modelos_b, offs_b):
+    gan_s = (piv_med["sin_ml"] - piv_med[cod]).values[::-1]
+    bars_g = axes[1].barh(y_b + off, gan_s, height=h_b, color=col, edgecolor="#333333", lw=0.45, label=lbl, zorder=3)
+    for bar in bars_g:
+        v = bar.get_width()
+        x_txt = v + 0.05 if v >= 0 else v - 0.05
+        ha_v = "left" if v >= 0 else "right"
+        axes[1].text(x_txt, bar.get_y() + bar.get_height() / 2, f"{v:+.2f} s",
+                     va="center", ha=ha_v, fontsize=7.3, fontweight="bold",
+                     color="#b03a2e" if v < 0 else "#222222")
+
+axes[1].set_yticks(y_b)
+axes[1].set_yticklabels([ETIQUETAS_CORTAS_ESC[e].replace("\n", " ") for e in ORDEN_ESCENARIOS[::-1]], fontsize=8.3)
+axes[1].set_xlim(-1.75, 2.05)
+axes[1].set_xlabel("Segundos extra ahorrados frente a Adaptativo sin ML (positivo = ML aporta)")
+axes[1].set_title("B. Aporte puro del ML por escenario (Random Forest gana en 6/6)", fontweight="bold", fontsize=9.6)
+axes[1].legend(loc="upper left", fontsize=7.8, frameon=True, facecolor="white", framealpha=0.95)
+axes[1].grid(axis="x", ls=":", alpha=0.5, zorder=0)
+
+fig.suptitle("Figura 9. Inversión del ranking offline vs. SUMO y consistencia del aporte puro de cada modelo ML",
+             fontsize=11.3, fontweight="bold")
 plt.tight_layout()
 plt.show()
 """)
 
     md(r"""
-**Interpretación de resultados por régimen operativo (Tabla 7 y Figura 7):**
+**Principales hallazgos de la competencia en SUMO (Tablas 7 y 8, Figuras 8 y 9):**
 
-El semáforo adaptativo basado en **SVR** supera al semáforo de tiempo fijo en **los 6 escenarios evaluados**, ganando en **58 de las 60 corridas pareadas (`96.7%`)** y alcanzando significancia estadística ($p < 0.05$ en la prueba *t* pareada) en todos los casos. Más importante aún, los números revelan **tres regímenes físicos muy claros**:
+1. **Se confirma al 100% la hipótesis de la Sección 5.3.4: el ganador offline no es el mejor en lazo cerrado.**  
+   En la evaluación offline (Tabla 4), `HistGradientBoosting (LightGBM)` obtuvo el menor error MAE tanto en días cotidianos (`18.79` vs. `20.59 UCP`) como en estrés (`23.39` vs. `23.89 UCP`). Sin embargo, cuando los tres modelos toman el control real del semáforo en SUMO, **`Adaptativo + Random Forest` pasa al primer lugar**: logra la menor espera ponderada anual (**`25.73 s`**, **`-12.33%`** frente al semáforo fijo de `29.35 s`), la menor espera promedio en escenarios atípicos (**`31.85 s`**) y el menor nivel de emisiones anuales (**`9,950 t CO₂`**).
+2. **`Random Forest` es el único modelo ML que mejora a `Adaptativo sin ML` en los 6 escenarios (`6/6`).**  
+   Como muestra la **Figura 9B**, `Random Forest` supera al controlador adaptativo sin predicción en todas las condiciones, ganando **`16 de las 18 jornadas pareadas (88.9%)`** con una diferencia global altamente significativa (**`p < 0.001`** tanto en *t-test* pareado, `p = 0.0006`, como en Wilcoxon, `p = 0.0005`). En contraste:
+   - **`LightGBM`** iguala prácticamente a `Random Forest` en los días cotidianos (`24.76 s` vs. `24.74 s`, ganando incluso por `0.01 s` en *Demanda Alta*), pero **empeora frente a `Adaptativo sin ML` en *Sobrecarga de Buses*** (`35.61 s` vs. `35.16 s`, `-0.45 s` de retroceso). Al ser un modelo de *boosting* secuencial, reacciona con mayor agresividad ante colas atípicas causadas por paraderos saturados, mientras que el promediado paralelo (*bagging*) de `Random Forest` amortigua mejor esos saltos sin desestabilizar el ciclo.
+   - **`SVR (RBF)`** reproduce en SUMO exactamente la advertencia que dio su alto error de estrés offline (`MAE = 29.26 UCP`): brilla en escenarios suaves o parejos (lidera *Día Hábil Base* con `21.13 s` y *Evento Masivo* con `34.84 s`), pero **rinde peor que no usar ML en los dos choques bruscos** (*Desvío del Túnel*: `26.73` vs. `26.40 s`, y *Sobrecarga de Buses*: `36.43` vs. `35.16 s`). Por esos retrocesos, su ventaja global frente a `Adaptativo sin ML` en las 18 jornadas no alcanza significancia estadística (`p = 0.300`).
+3. **Tres regímenes físicos claros para entender cuánto hace la regla sola y cuánto hace el *Machine Learning*:**
+   - **Días fluidos (`Demanda Baja`, `-35.4%` vs. Fijo, `15.96 → 10.30 s`):** casi todo el recorte (`-34.7%`) lo consigue la regla adaptativa al acortar el ciclo de `90 s` a `~54 s` y eliminar tiempos muertos frente a pistas despejadas; el ML suma un ajuste fino de `+1.15%` adicional (`p = 0.045`).
+   - **Tráfico cotidiano exigente y desbalanceado (`Base Jueves` `-12.6%`, `Demanda Alta` `-7.8%`, `Desvío del Túnel` `-15.8%`):** aquí aparece la verdadera utilidad de predecir 15 minutos antes. En `Base Jueves` el ML recorta **`+3.88%` adicionales** sobre `Sin ML` (`22.07 → 21.21 s`), en `Demanda Alta` aporta **`+3.46%` extra** (`44.25 → 42.72 s`, `p = 0.041`, casi duplicando la mejora relativa sobre la congestión saturada) y en el `Desvío del Túnel` aporta **`+3.41%` extra** (`26.40 → 25.50 s`, reduciendo además el percentil 95 de `82.7 s` a `67.7 s`).
+   - **Cuellos de botella físicos en paraderos (`Sobrecarga de Buses`, `-7.5%` vs. Fijo) y saturación externa (`Evento Masivo`, `-7.1%` vs. Fijo):** cuando los buses bloquean el carril derecho en Estación La Cultura o una multitud satura el entorno de La Rambla, la capacidad de las pistas pone un techo físico a cualquier semáforo; aun así, **`Random Forest`** mantiene mejoras consistentes frente al semáforo fijo (`3/3` victorias en cada escenario) y frente a `Sin ML` (`+1.09%` y `+2.31%` extra respectivamente).
 
-1. **Tráfico fluido o fuertemente desbalanceado — mayores reducciones (`-11.9%` a `-34.4%`):**
-   - En **Demanda Baja (Mediodía fluido)** la espera baja en **`34.4%`** (`15.5 s → 10.1 s`, $p < 0.001$, `10/10` semillas) y el percentil 95 cae de `43 s` a `26 s`, porque el ciclo se acorta y elimina los largos tiempos muertos en rojo frente a pistas despejadas.
-   - En el **Desvío del Túnel de Javier Prado** (escenario de estrés nunca visto en entrenamiento) la espera cae **`19.9%`** (`48.1 s → 38.6 s`, $p < 0.001$, `10/10` semillas) y la demora total se reduce **`21.1%`**, demostrando que el sistema detecta la ola asimétrica y transfiere verde hacia Javier Prado antes de que colapse.
-   - En **Día Hábil Base — Tarde–Noche (La Rambla)** la espera se reduce **`11.9%`** (`24.9 s → 21.9 s`, $p < 0.001$, `10/10` semillas) al aprovechar el desbalance direccional propio de la salida laboral.
-
-2. **Hora punta saturada y balanceada — mejoras acotadas pero consistentes (`-4.3%` a `-4.9%`):**
-   - En **Mañana Base (`-4.9%`, `p = 0.010`, `9/10` semillas)** y **Demanda Alta (`-4.3%`, `p < 0.001`, `10/10` semillas)** ambas avenidas operan simultáneamente cerca de su capacidad física (`~50/50`). Cuando todas las pistas están igual de llenas, ningún algoritmo puede "crear" asfalto adicional; aun así, ajustar dinámicamente el ciclo hasta `94 s` y reaccionar a las colas logra ganancias limpias y repetibles sin empeorar ninguna avenida.
-
-3. **Sobrecarga extrema de paraderos (`-3.1%`, `p = 0.034` en *t-test*, `p = 0.064` marginal en Wilcoxon):**
-   - En **Sobrecarga de Buses (Estación La Cultura)** el controlador gana en **`9/10` semillas** (una sola semilla atípica registró un ligero aumento que llevó la prueba no paramétrica de Wilcoxon a `0.064`). La razón física es transparente: cuando los buses permanecen `~42 s` detenidos en paradero bloqueando el carril derecho, el cuello de botella ocurre en el embarque de pasajeros y no solo en el semáforo; aun así, la ponderación por **UCP ($\alpha_{\text{bus}} = 3.0$)** evita el colapso y reduce tanto la demora (`-3.7%`) como las emisiones.
-
-#### 6.2.2. Impacto ambiental ($\text{CO}_2$, combustible) y beneficio económico estimado (S/)
-
-Cada segundo que un vehículo pasa detenido con el motor encendido o arrancando repetidamente en cola consume combustible y emite $\text{CO}_2$ (calculados directamente por SUMO mediante el modelo físico de emisiones vehiculares). Para traducir los ahorros de tiempo y combustible a **soles peruanos (S/)** con total transparencia, aplicamos parámetros **conservadores** para Lima Metropolitana:
-- **Ocupación promedio:** `1.50 personas/vehículo` (conservador considerando la alta presencia de buses del Corredor Rojo y transporte público en el cruce).
-- **Valor social del tiempo:** `S/ 10.00 por hora-persona ahorrada` (criterio prudente por debajo del valor de referencia urbano habitual para no sobrestimar beneficios).
-- **Precio de combustible:** `S/ 4.50 por litro` (equivalente aprox. a `S/ 17.00` por galón en Lima).
-""")
-
-    code(r"""
-# Tabla 8: Impacto ambiental (CO2, combustible) y beneficio económico (S/) por franja de 3 h + Proyección anual
-tabla8 = df_imp[[
-    "Escenario", "Vehículos prom. (3 h)", "Horas-persona ahorradas (3 h)",
-    "CO2 evitado (kg / 3 h)", "Reducción CO2 (%)",
-    "Combustible ahorrado (L / 3 h)", "Ahorro tiempo (S/ / 3 h)",
-    "Ahorro comb. (S/ / 3 h)", "Beneficio total (S/ / 3 h)"
-]].copy()
-
-# Proyección anual conservadora (250 días hábiles/año, solo 9 h diarias cotidianas: Mañana Base + Mediodía fluido + Tarde-Noche Base)
-claves_dia = [("Base_Jueves", "manana"), ("Demanda_Baja", "mediodia"), ("Base_Jueves", "tarde_noche")]
-sub_dia = pd.concat([
-    df_imp[(df_imp["escenario_cod"] == e) & (df_imp["periodo_cod"] == p)] for e, p in claves_dia
-])
-hrs_anual = sub_dia["Horas-persona ahorradas (3 h)"].sum() * 250
-co2_anual_t = sub_dia["CO2 evitado (kg / 3 h)"].sum() * 250 / 1000.0
-comb_anual_L = sub_dia["Combustible ahorrado (L / 3 h)"].sum() * 250
-soles_anual = sub_dia["Beneficio total (S/ / 3 h)"].sum() * 250
-
-print("Tabla 8. Ahorro ambiental y beneficio económico promedio por franja de 3 horas (10 semillas pareadas)")
-display(tabla8)
-print(
-    f"\nProyección anual conservadora (solo 250 días hábiles × 3 franjas cotidianas = 9 h/día, sin contar fines de semana ni incidentes):\n"
-    f"  • Tiempo recuperado:       {hrs_anual:,.0f} horas-persona / año\n"
-    f"  • Emisiones evitadas:      {co2_anual_t:,.1f} toneladas de CO2 / año\n"
-    f"  • Combustible ahorrado:    {comb_anual_L:,.0f} litros / año\n"
-    f"  • Beneficio económico:     S/ {soles_anual:,.0f} / año en una sola intersección"
-)
-""")
-
-    code(r"""
-# Figura 8: CO2 evitado (kg) y desglose del beneficio económico (S/) por franja de 3 horas
-df_imp_ord = pd.DataFrame([
-    df_imp[(df_imp["escenario_cod"] == e) & (df_imp["periodo_cod"] == p)].iloc[0]
-    for e, p in orden_fig7
-]).iloc[::-1].reset_index(drop=True)
-
-etqs_8 = [ETIQUETAS_CORTAS[(e, p)] for e, p in zip(df_imp_ord["escenario_cod"], df_imp_ord["periodo_cod"])]
-y8 = np.arange(len(df_imp_ord))
-
-fig, axes = plt.subplots(1, 2, figsize=(14.2, 4.7), sharey=True)
-
-# Panel A: CO2 evitado (kg / 3 h)
-bars_co2 = axes[0].barh(y8, df_imp_ord["CO2 evitado (kg / 3 h)"], color="#59a14f", height=0.58)
-for bar, pct in zip(bars_co2, df_imp_ord["Reducción CO2 (%)"]):
-    axes[0].text(bar.get_width() + 10, bar.get_y() + bar.get_height() / 2,
-                 f"{bar.get_width():.0f} kg (-{pct:.1f}%)", va="center", fontsize=8.3, fontweight="bold")
-axes[0].set_yticks(y8)
-axes[0].set_yticklabels(etqs_8, fontsize=8.8)
-axes[0].set_xlabel("Emisiones de CO2 evitadas por franja de 3 horas (kg)")
-axes[0].set_xlim(0, df_imp_ord["CO2 evitado (kg / 3 h)"].max() * 1.32)
-axes[0].set_title("A. Reducción directa de emisiones de CO2", fontweight="bold")
-
-# Panel B: Beneficio económico desglosado (Tiempo + Combustible en S/ / 3 h)
-b_t = axes[1].barh(y8, df_imp_ord["Ahorro tiempo (S/ / 3 h)"], color="#4e79a7", height=0.58,
-                   label="Valor del tiempo ahorrado (S/ 10/h-persona)")
-b_c = axes[1].barh(y8, df_imp_ord["Ahorro comb. (S/ / 3 h)"], left=df_imp_ord["Ahorro tiempo (S/ / 3 h)"],
-                   color="#f28e2b", height=0.58, label="Ahorro de combustible (S/ 4.50/L)")
-for i, tot in enumerate(df_imp_ord["Beneficio total (S/ / 3 h)"]):
-    axes[1].text(tot + 28, i, f"S/ {tot:,.0f}", va="center", fontsize=8.5, fontweight="bold")
-
-axes[1].set_xlabel("Beneficio económico estimado por franja de 3 horas (S/)")
-axes[1].set_xlim(0, df_imp_ord["Beneficio total (S/ / 3 h)"].max() * 1.24)
-axes[1].set_title("B. Beneficio económico desglosado (S/ por franja de 3 h)", fontweight="bold")
-axes[1].legend(fontsize=8.0, loc="lower right", frameon=True)
-
-fig.suptitle("Figura 8. Impacto ambiental y valorización económica del semáforo adaptativo ML (SVR)",
-             fontsize=11.5, fontweight="bold")
-plt.tight_layout()
-plt.show()
-""")
-
-    md(r"""
 ---
 
-### 6.3. Conclusiones, Limitaciones y Trabajo Futuro
+### 6.3. Impacto Ambiental ($\text{CO}_2$, Combustible) y Beneficio Económico Atribuible al Machine Learning
+
+Un aspecto clave para defender la viabilidad real del proyecto es **no atribuirle al *Machine Learning* los ahorros que ya lograría una regla adaptativa sencilla sin predicción**. Por eso calculamos los ahorros de tiempo, combustible y emisiones de $\text{CO}_2$ (extraídos directamente del modelo físico de emisiones de SUMO) usando el ganador en lazo cerrado (**`Adaptativo + Random Forest`**), y los descomponemos explícitamente en dos capas:
+1. **Capa 1, Regla adaptativa sola (`Adaptativo sin ML` vs. `Tiempo Fijo`):** cuánto se ahorra simplemente cambiando el ciclo fijo de `90 s` por nuestra regla proporcional reactiva.
+2. **Capa 2, Aporte adicional puro del Machine Learning (`Adaptativo + Random Forest` vs. `Adaptativo sin ML`):** cuánto beneficio **extra** se gana exclusivamente por predecir la carga UCP 15 minutos antes, usando **exactamente los mismos sensores y con `S/ 0` de inversión en hardware adicional**.
+
+Para valorizar el ahorro en **soles peruanos (S/)** mantenemos parámetros **conservadores** para Lima Metropolitana:
+- **Ocupación promedio:** `1.50 personas/vehículo` (conservador dada la alta participación de buses del Corredor Rojo y transporte público en Javier Prado y Aviación).
+- **Valor social del tiempo:** `S/ 10.00 por hora-persona ahorrada` (por debajo de valores urbanos habituales para evitar sobrestimaciones).
+- **Precio del combustible:** `S/ 4.50 por litro` (referencia prudente equivalente a `~S/ 17.00` por galón en Lima).
+""")
+
+    code(r"""
+# Tabla 9: Ahorro ambiental y beneficio económico diario (13.5 h) por escenario: Total del sistema vs. Aporte puro del ML
+tabla9 = pd.DataFrame({
+    "Escenario (13.5 h)": df_imp["Escenario"],
+    "Días/año": df_imp["Dias_anio"],
+    "Veh./día": df_imp["Vehiculos_dia"],
+    "Horas-pers. ahorradas (Total / ML)": [
+        f"{t:.1f} h ({m:.1f} ML)" for t, m in zip(df_imp["Horas_pers_dia_tot"], df_imp["Horas_pers_dia_ml"])
+    ],
+    "CO2 evitado/día (Total / ML)": [
+        f"{t:.0f} kg ({m:.0f} ML)" for t, m in zip(df_imp["CO2_kg_dia_tot"], df_imp["CO2_kg_dia_ml"])
+    ],
+    "Combustible/día (Total / ML)": [
+        f"{t:.0f} L ({m:.0f} ML)" for t, m in zip(df_imp["Comb_L_dia_tot"], df_imp["Comb_L_dia_ml"])
+    ],
+    "Beneficio total (S/ / día)": [f"S/ {v:,.0f}" for v in df_imp["Soles_dia_tot"]],
+    "Aporte puro ML (S/ / día)": [f"S/ {v:,.0f}" for v in df_imp["Soles_dia_ml"]],
+    "% del beneficio por ML": [f"{m / t * 100:.1f}%" for m, t in zip(df_imp["Soles_dia_ml"], df_imp["Soles_dia_tot"])],
+})
+
+print("Tabla 9. Ahorro diario (jornada de 13.5 h) por escenario: Sistema completo (Random Forest vs. Fijo) y Aporte puro del ML (RF vs. Sin ML)")
+display(tabla9)
+
+# Tabla 10: Descomposición anual ponderada (365 días = 315 cotidianos + 50 atípicos)
+tabla10 = df_desc.copy()
+tabla10["Horas-persona / año"] = tabla10["Horas-persona / año"].map(lambda v: f"{v:,.0f}")
+tabla10["CO2 evitado (t / año)"] = tabla10["CO2 evitado (t / año)"].map(lambda v: f"{v:,.1f} t")
+tabla10["Combustible (L / año)"] = tabla10["Combustible (L / año)"].map(lambda v: f"{v:,.0f} L")
+tabla10["Beneficio económico (S/ / año)"] = tabla10["Beneficio económico (S/ / año)"].map(lambda v: f"S/ {v:,.0f}")
+tabla10["Participación (%)"] = tabla10["Participación (%)"].map(lambda v: f"{v:.1f}%")
+
+# Prueba pareada global de CO2 (Random Forest vs. Sin ML en las 18 jornadas)
+piv_co2_g = df_eval.pivot(index=["escenario", "semilla"], columns="protocolo", values="co2_kg")
+_, p_co2_ml = stats.ttest_rel(piv_co2_g["sin_ml"], piv_co2_g["ml_rf"])
+
+print("\nTabla 10. Descomposición anual del impacto (365 días en San Borja): Regla adaptativa sola vs. Aporte puro del Machine Learning")
+display(tabla10)
+print(f"Prueba pareada global de ahorro de CO2 (Random Forest vs. Adaptativo sin ML, 18 jornadas): p = {p_co2_ml:.4f}")
+""")
+
+    code(r"""
+# Figura 10: (A) Beneficio económico diario apilado (Regla sola vs. ML) por escenario | (B) Descomposición anual de CO2 y S/
+fig, axes = plt.subplots(1, 2, figsize=(14.6, 4.9), gridspec_kw={"width_ratios": [1.35, 1.0]})
+
+# Panel A: Beneficio diario por escenario (S/ / día de 13.5 h), apilando Regla Adaptativa vs. Aporte puro ML
+df_p10 = df_imp.iloc[::-1].reset_index(drop=True)
+y10 = np.arange(len(df_p10))
+regla_dia = df_p10["Soles_dia_tot"] - df_p10["Soles_dia_ml"]
+ml_dia = df_p10["Soles_dia_ml"]
+
+axes[0].barh(y10, regla_dia, height=0.58, color="#5b84b1", edgecolor="#333333", lw=0.5,
+             label="1. Regla adaptativa sola (Sin ML vs. Fijo)")
+axes[0].barh(y10, ml_dia, left=regla_dia, height=0.58, color="#1b7837", edgecolor="#333333", lw=0.5,
+             label="2. Aporte adicional puro del ML (Random Forest vs. Sin ML)")
+
+for i, (tot, ml_v) in enumerate(zip(df_p10["Soles_dia_tot"], ml_dia)):
+    pct_ml = ml_v / tot * 100.0
+    axes[0].text(tot + 38, i, f"S/ {tot:,.0f}  ({pct_ml:.0f}% ML)", va="center",
+                 fontsize=8.3, fontweight="bold", color="#222222")
+
+axes[0].set_yticks(y10)
+axes[0].set_yticklabels([ETIQUETAS_CORTAS_ESC[e].replace("\n", " ") for e in df_p10["escenario_cod"]], fontsize=8.4)
+axes[0].set_xlim(0, df_p10["Soles_dia_tot"].max() * 1.46)
+axes[0].set_xlabel("Beneficio económico estimado por jornada de 13.5 h (S/)")
+axes[0].set_title("A. Beneficio diario por escenario: cuánto aporta la regla y cuánto el ML", fontweight="bold", fontsize=9.8)
+axes[0].legend(loc="lower right", fontsize=7.8, frameon=True, facecolor="white", framealpha=0.95)
+axes[0].grid(axis="x", ls=":", alpha=0.45)
+
+# Panel B: Descomposición anual (365 días) en CO2 evitado (t/año) y Beneficio económico (miles S/ / año)
+co2_regla = float(df_desc.loc[0, "CO2 evitado (t / año)"])
+co2_ml = float(df_desc.loc[1, "CO2 evitado (t / año)"])
+sol_regla_k = float(df_desc.loc[0, "Beneficio económico (S/ / año)"]) / 1000.0
+sol_ml_k = float(df_desc.loc[1, "Beneficio económico (S/ / año)"]) / 1000.0
+
+ax_l = axes[1]
+ax_r = ax_l.twinx()
+w_b = 0.44
+
+# Barra izquierda: CO2 evitado (t/año)
+ax_l.bar(0, co2_regla, width=w_b, color="#5b84b1", edgecolor="#333333", lw=0.6)
+ax_l.bar(0, co2_ml, bottom=co2_regla, width=w_b, color="#1b7837", edgecolor="#333333", lw=0.6)
+ax_l.text(0, co2_regla / 2, f"Regla sola\n{co2_regla:.1f} t\n(51.2%)", ha="center", va="center",
+          color="white", fontweight="bold", fontsize=8.4)
+ax_l.text(0, co2_regla + co2_ml / 2, f"Puro ML\n+{co2_ml:.1f} t\n(48.8%)", ha="center", va="center",
+          color="white", fontweight="bold", fontsize=8.4)
+ax_l.text(0, co2_regla + co2_ml + 5, f"Total: {co2_regla + co2_ml:.1f} t/año", ha="center",
+          fontweight="bold", fontsize=8.8, color="#1b7837")
+
+# Barra derecha: Beneficio económico (miles S/ / año)
+ax_r.bar(1, sol_regla_k, width=w_b, color="#5b84b1", edgecolor="#333333", lw=0.6)
+ax_r.bar(1, sol_ml_k, bottom=sol_regla_k, width=w_b, color="#1b7837", edgecolor="#333333", lw=0.6)
+ax_r.text(1, sol_regla_k / 2, f"Regla sola\nS/ {sol_regla_k:.0f} mil\n(61.1%)", ha="center", va="center",
+          color="white", fontweight="bold", fontsize=8.4)
+ax_r.text(1, sol_regla_k + sol_ml_k / 2, f"Puro ML\n+S/ {sol_ml_k:.0f} mil\n(38.9%)", ha="center", va="center",
+          color="white", fontweight="bold", fontsize=8.4)
+ax_r.text(1, sol_regla_k + sol_ml_k + 18, f"Total: S/ {sol_regla_k + sol_ml_k:.1f} mil/año", ha="center",
+          fontweight="bold", fontsize=8.8, color="#1b7837")
+
+ax_l.set_xticks([0, 1])
+ax_l.set_xticklabels(["Emisiones CO2 evitadas\n(toneladas / año)", "Beneficio económico\n(miles de S/ / año)"], fontsize=8.6)
+ax_l.set_xlim(-0.55, 1.55)
+ax_l.set_ylim(0, (co2_regla + co2_ml) * 1.22)
+ax_r.set_ylim(0, (sol_regla_k + sol_ml_k) * 1.22)
+ax_l.set_ylabel("Toneladas de CO2 evitadas / año", color="#333333")
+ax_r.set_ylabel("Miles de soles (S/) ahorrados / año", color="#333333")
+ax_l.set_title("B. Proyección anual (365 días): el ML casi duplica el ahorro de CO2", fontweight="bold", fontsize=9.8)
+
+fig.suptitle("Figura 10. Justificación económica y ambiental: Regla adaptativa sola vs. Aporte adicional puro del Machine Learning",
+             fontsize=11.3, fontweight="bold")
+plt.tight_layout()
+plt.show()
+""")
+
+    md(r"""
+**¿Se justifica implementar *Machine Learning* además de la regla adaptativa? (Tablas 9 y 10, Figura 10):**
+
+Los resultados de la descomposición anual responden esta pregunta con total claridad:
+1. **Ahorro total en una sola intersección (`Random Forest` vs. `Tiempo Fijo`):** A lo largo de un año operativo (`365 días`), el sistema completo ahorra **`30,190 horas-persona`**, evita **`195.8 toneladas de CO₂`**, reduce el consumo en **`83,018 litros de combustible`** y genera un beneficio social y económico estimado de **`S/ 675,501 por año`**.
+2. **Cuánto aporta exclusivamente el *Machine Learning* (`Random Forest` vs. `Adaptativo sin ML`):** Mientras la regla adaptativa reactiva por sí sola captura el `61.1%` del beneficio económico (`S/ 412,398/año` y `100.2 t CO₂`), **sumar la predicción de `Random Forest` a 15 minutos agrega por cuenta propia `8,072 horas-persona`, `95.6 toneladas extra de CO₂`, `40,549 litros de combustible` y `S/ 263,103 adicionales cada año`**. Eso equivale al **`38.9%` del beneficio económico total** y al **`48.8%` de todo el ahorro de combustible y $\text{CO}_2$** (`p = 0.0018` en prueba pareada de $\text{CO}_2$ sobre las 18 jornadas).
+3. **Por qué el ML aporta casi la mitad del ahorro ambiental aunque su participación en horas de espera sea del `26.7%`:** La Figura 10A explica el mecanismo físico. En *Demanda Baja* la regla adaptativa sola hace casi todo el trabajo (`97.2%` del ahorro) acortando ciclos en tráfico liviano, donde los motores casi no queman combustible extra. En cambio, en los días que realmente saturan San Borja (**`Día Hábil Base`: `40.4%` del ahorro proviene del ML**, **`Evento Masivo`: `47.3%`**, y **`Demanda Alta`: `61.2%`**), reaccionar con 15 minutos de retraso (`Sin ML`) deja formarse olas de frenado y arranque brusco (en *Evento Masivo*, `Sin ML` incluso llega a emitir `+16.5 kg` más de $\text{CO}_2$ que el semáforo fijo). Anticipar esas olas con `Random Forest` suaviza el flujo, evita arranques pesados de autos y buses y **casi duplica el beneficio ambiental con `S/ 0` en sensores adicionales**.
+
+---
+
+### 6.4. Conclusiones, Limitaciones y Trabajo Futuro
 
 #### Conclusiones (contrastadas con los Objetivos Específicos)
-1. **Línea base calibrada con datos oficiales (OE1):** Se construyó y validó en SUMO un gemelo microscópico de la intersección **Av. Javier Prado Este × Av. Aviación** a partir de los aforos reales de San Borja (diciembre 2025), reproduciendo la demanda oficial (`< 1%` de desviación) y calibrando los factores **UCP** ($\alpha_{\text{AU}}=1.0,\, \alpha_{\text{OM}}=3.0,\, \alpha_{\text{CA}}=2.5,\, \alpha_{\text{MTL}}=0.75$).
-2. **Predicción a corto plazo con Machine Learning (OE2):** Bajo CRISP-DM (`7,656` registros supervisados sin fuga de datos), los cinco algoritmos del curso superaron a la referencia ingenua de *Persistencia* (`MAE = 14.38 UCP`). El ganador **SVR (RBF)** alcanzó **`MAE = 11.64 UCP`** y **`R² = 0.9024`** (`-19.1%` de error), manteniendo alta capacidad de respuesta en eventos nunca vistos (`R² = 0.774`) gracias a apoyarse en señales físicas reales (colas detenidas y flujo aproximándose aguas arriba).
-3. **Regla transparente de asignación adaptativa (OE3):** Se formuló una regla auditable en 4 pasos (demanda efectiva SVR + colas, sincronización obligatoria del puente de `120 m`, ciclo adaptativo de `52–94 s` y reparto proporcional con mínimo de `18 s` aplicado al cierre limpio del ciclo), evitando bloqueos intermedios y garantizando seguridad peatonal.
-4. **Impacto verificado frente al tiempo fijo (OE4):** En **120 simulaciones pareadas** (10 semillas nuevas × 6 escenarios), el semáforo adaptativo redujo significativamente el tiempo de espera en **todos los escenarios** (`p < 0.05`, **58/60 corridas ganadas**), logrando recortes desde **`-3.1%` a `-4.9%`** en saturación uniforme/paraderos hasta **`-11.9%`** en tarde–noche, **`-19.9%`** ante un desvío inesperado del túnel y **`-34.4%`** en demanda baja. En términos conservadores, solo en 9 horas cotidianas de días hábiles esto equivale a **~10,950 horas-persona**, **~53.5 toneladas de $\text{CO}_2$** y **~S/ 212,000 al año** ahorrados en una única intersección sin construir infraestructura nueva.
+1. **Reconstrucción continua del cruce en SUMO (OE1):** A partir de los aforos oficiales de la Municipalidad de San Borja (jueves 18 de diciembre de 2025), se reconstruyó una jornada continua realista de **`13.5 horas` (`06:30 a 20:00`)** preservando al `100%` los `72` registros oficiales e imputando suavemente los dos valles intermedios con **PCHIP**. La simulación calibrada de **Av. Javier Prado Este × Av. Aviación** reprodujo con fidelidad los paraderos del Corredor Rojo, las rampas del túnel y la operación actual de tiempos fijos (`42/42 s`), evidenciando esperas promedio desde `16.0 s` en días fluidos hasta `46.3 s` en días pesados.
+2. **Predicción de carga UCP a 15 minutos con Machine Learning (OE2):** Siguiendo **CRISP-DM** sobre `24` jornadas simuladas (`324 horas`, `4,896` registros supervisados sin fuga de datos), los seis modelos evaluados superaron a la referencia de persistencia (`MAE = 24.83 UCP`). En la validación offline lideró **`HistGradientBoosting (LightGBM)`** (`MAE = 18.79 UCP`, `R² = 0.9366`, `MAPE = 6.54%`, y `MAE = 23.39 UCP` en los tres escenarios atípicos nunca vistos), seguido por **`Random Forest`** (`20.59 / 23.89 UCP`) y **`SVR (RBF)`** (`20.90 / 29.26 UCP`). La importancia por permutación confirmó que los modelos se apoyan en señales físicas reales (carga actual, sensor del tramo previo en Javier Prado y media móvil de 45 min) y no en memorizar la hora.
+3. **Regla transparente de asignación de luz verde (OE3):** Se diseñó una regla matemática auditable de cuatro pasos que convierte las 4 predicciones de UCP en un ciclo dinámico de `52 a 94 s` (ciclos cortos en demanda baja y ciclos largos en saturación) y un reparto proporcional con mínimo obligatorio de `18 s` aplicado de forma sincronizada a ambos semáforos del puente (`J_IZQ` y `J_DER`). La verificación demostrativa en SUMO confirmó que la regla acorta los ciclos a `52 a 58 s` en días fluidos y cede hasta `+12 s` de ventaja a Javier Prado durante un desvío del túnel, sin provocar bloqueos.
+4. **Validación en lazo cerrado y aporte real del Machine Learning (OE4):** En **90 simulaciones pareadas de jornada completa (`1,215 horas`, 5 protocolos × 6 escenarios × 3 semillas nuevas)**, se comprobó nuestra hipótesis metodológica: aunque `LightGBM` ganó en MAE offline, **`Adaptativo + Random Forest`** resultó ser el **ganador global en SUMO** (`-12.33%` de espera ponderada anual frente al tiempo fijo, `29.35 → 25.73 s`, `p < 0.001`), siendo el **único modelo ML que supera a `Adaptativo sin ML` en los 6 escenarios (`6/6`, `16/18` jornadas ganadas, `p = 0.0006`)**. En un año operativo (`365 días`), el sistema completo ahorra **`30,190 horas-persona`**, **`195.8 toneladas de CO₂`**, **`83,018 litros de combustible`** y **`S/ 675,501/año`** en una sola intersección; de ese total, **`S/ 263,103/año` (`38.9%`)** y **`95.6 toneladas de CO₂` (`48.8%`)** corresponden exclusivamente al aporte predictivo del *Machine Learning* sin requerir ningún sensor adicional.
 
 #### Limitaciones honestas del estudio
-- **Aforo real de un día hábil base:** Los escenarios de demanda baja, alta y estrés fueron construidos con reglas urbanas plausibles a partir del jueves oficial, en ausencia de sensores permanentes de 7 días de la municipalidad.
-- **Comportamiento vehicular idealizado:** SUMO modela maniobras disciplinadas (sin invasión voluntaria del crucero en rojo ni estacionamiento informal fuera de paradero), por lo que en campo el beneficio requeriría fiscalización básica de la caja amarilla.
-- **Intersección aislada:** Se optimizaron los dos cruces acoplados de *Javier Prado × Aviación*, pero sin coordinación de "onda verde" con intersecciones vecinas (como *Av. San Luis* o *Av. Guardia Civil*).
+- **Aforo base de una sola jornada oficial:** Los escenarios de demanda baja, alta y las tres contingencias atípicas fueron construidos mediante perturbaciones urbanas realistas sobre el jueves oficial de diciembre de 2025, al no disponer de series públicas multimes de la municipalidad.
+- **Disciplina vehicular idealizada en simulación:** SUMO asume respeto estricto de las luces y del área de cruce (sin bloqueo voluntario de la "caja amarilla" ni estacionamiento informal fuera de paradero), por lo que un despliegue en campo requeriría mantener fiscalización básica en la intersección.
+- **Evaluación sobre 3 semillas por escenario debido al costo computacional de las jornadas completas:** Simular `90` jornadas continuas de `13.5 horas` (~5 millones de vehículos) ofrece resultados muy estables y diferencias globales altamente significativas (`p < 0.001`), aunque en escenarios individuales de alta varianza como *Sobrecarga de Buses* un mayor número de semillas (p. ej., `10`) permitiría afinar aún más la potencia estadística por escenario.
+- **Intersección aislada:** Se optimizaron los dos cruces acoplados de *Javier Prado × Aviación*, pero sin coordinación de "onda verde" con semáforos vecinos (como *Av. San Luis* o *Av. Guardia Civil*).
 
 #### Trabajo futuro
-- Extender el controlador a un **corredor coordinado** de 3 a 4 intersecciones consecutivas sobre Javier Prado y Av. Aviación.
-- Reentrenar el modelo **SVR** con flujos reales provenientes de cámaras de conteo vehicular (visión por computadora) instaladas en San Borja.
-- Incorporar detección en tiempo real de buses del Corredor Rojo para conceder extensiones cortas de verde cuando un bus termina de embarcar pasajeros.
+- Extender la arquitectura predictiva y el controlador proporcional a un **corredor coordinado** de 3 a 4 intersecciones consecutivas sobre el eje Av. Javier Prado Este y Av. Aviación.
+- Reentrenar el modelo **`Random Forest`** (y evaluar un ensamble híbrido `Random Forest + LightGBM`) utilizando conteos reales de múltiples semanas capturados mediante cámaras de visión por computadora instaladas en San Borja.
+- Incorporar señales de prioridad al transporte público para otorgar pequeñas extensiones de verde cuando un bus del Corredor Rojo termina el embarque en Estación La Cultura o La Rambla.
 """)
 
     # =========================================================================

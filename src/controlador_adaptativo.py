@@ -1,14 +1,15 @@
 """
-Controlador Semafórico Predictivo–Adaptativo integrado en SUMO vía TraCI.
+Controlador Semafórico Predictivo-Adaptativo integrado en SUMO vía TraCI.
 
-Cada 5 minutos (300 s):
+Cada 15 minutos (900 s):
 1. Recolecta las mediciones reales de los sensores (aristas de entrada, colas, velocidad,
-   composición vehicular, puente central y sensores aguas arriba).
-2. Invoca el modelo de Machine Learning ganador (SVR, cargado desde models/mejor_modelo_ucp.joblib)
-   para predecir la carga vehicular en UCP de los próximos 5 minutos en los 4 accesos principales.
-3. Aplica la regla de asignación dinámica (ciclo adaptativo + reparto proporcional con mínimo
-   de seguridad g_min = 18 s) para actualizar las duraciones de luz verde de ambos semáforos
-   (J_IZQ y J_DER) manteniendo el mismo ciclo coordinado en el puente de Aviación.
+   composición vehicular, puente central y tramo previo antes del cruce).
+2. Invoca el modelo de Machine Learning seleccionado (HistGradientBoosting, Random Forest o SVR)
+   para predecir la carga vehicular en UCP de los próximos 15 minutos en los 4 accesos principales,
+   o bien opera en modo reactivo sin ML (asumiendo la carga UCP del bloque actual).
+3. Aplica la regla de asignación dinámica (ciclo adaptativo 52-94 s + reparto proporcional con
+   mínimo de seguridad g_min = 18 s) para actualizar las duraciones de luz verde de ambos
+   semáforos (J_IZQ y J_DER) manteniendo el mismo ciclo coordinado.
 """
 
 from __future__ import annotations
@@ -23,7 +24,7 @@ import pandas as pd
 import sumolib
 import traci
 
-from aforo_oficial import construir_dataframe_aforo
+from aforo_oficial import construir_dataframe_aforo, construir_dataframe_dia_continuo
 from modelos_ml import ACCESOS_CONTROLADOS, ALL_FEATURES
 from simulador_sumo import (
     VTYPE_UCP,
@@ -416,110 +417,144 @@ def ejecutar_corrida_comparativa(
     return resumen, pd.DataFrame(log_control)
 
 
-def _worker_evaluacion(args: tuple) -> tuple[dict, pd.DataFrame]:
-    dir_sumo_str, escenario, periodo, semilla, modo_control, ruta_modelo_str, modo_reparto = args
-    df_aforo = construir_dataframe_aforo()
-    return ejecutar_corrida_comparativa(
+def _worker_evaluacion_15min(args: tuple) -> tuple[dict, pd.DataFrame]:
+    dir_sumo_str, escenario, semilla, protocolo, modo_control, ruta_modelo_str = args
+    df_aforo = construir_dataframe_dia_continuo()
+    res, df_log = ejecutar_corrida_comparativa(
         dir_sumo=Path(dir_sumo_str),
         df_aforo=df_aforo,
         escenario=escenario,
-        periodo=periodo,
+        periodo="dia_completo",
         semilla=semilla,
         modo_control=modo_control,
         ruta_modelo=Path(ruta_modelo_str) if ruta_modelo_str else None,
-        modo_reparto=modo_reparto,
+        ventana_s=900,
+        k_cola=0.0,
         limpiar_temp=True,
     )
+    res["protocolo"] = protocolo
+    if not df_log.empty:
+        df_log["protocolo"] = protocolo
+    return res, df_log
 
 
-def evaluar_escenarios_pareados(
+ESCENARIOS_CONTINUOS = [
+    "Base_Jueves",
+    "Demanda_Baja",
+    "Demanda_Alta",
+    "Estres_Tunel",
+    "Estres_Buses",
+    "Estres_Evento_SanBorja",
+]
+
+
+def evaluar_protocolos_15min(
     dir_sumo: Path,
-    ruta_modelo: Path,
+    dir_models: Path,
     dir_data: Path,
     semillas: list[int] | None = None,
+    protocolos: list[str] | None = None,
     max_workers: int = 6,
+    max_runs: int | None = None,
     reanudar: bool = True,
-) -> tuple[pd.DataFrame, pd.DataFrame]:
+) -> pd.DataFrame:
     """
-    Ejecuta la evaluación pareada (mismas semillas Poisson) Tiempo Fijo vs. Semáforo Adaptativo ML
-    en los 6 casos operativos clave del estudio, con soporte de reanudación incremental.
+    Evaluación pareada de 5 protocolos sobre jornadas continuas (13.5 h, bloques de 15 min)
+    en los 6 escenarios (3 cotidianos + 3 atípicos) con guardado incremental en CSV:
+      - fijo:   Tiempo Fijo (42/42 s, ciclo 90 s)
+      - sin_ml: Adaptativo sin ML (reactivo, usa UCP del bloque actual)
+      - ml_hgb: Adaptativo + HistGradientBoosting (LightGBM)
+      - ml_rf:  Adaptativo + Random Forest
+      - ml_svr: Adaptativo + SVR (RBF)
     """
     compilar_red_sumo(dir_sumo)
-    semillas = semillas or list(range(301, 311))  # 10 semillas completamente nuevas
+    semillas = semillas or [301, 302, 303, 304, 305]
 
-    casos = [
-        ("Demanda_Baja", "mediodia"),
-        ("Base_Jueves",  "manana"),
-        ("Base_Jueves",  "tarde_noche"),
-        ("Demanda_Alta", "manana"),
-        ("Estres_Tunel", "manana"),
-        ("Estres_Buses", "manana"),
-    ]
+    mapa_prot = {
+        "fijo":   ("fijo", None),
+        "sin_ml": ("adaptativo_reactivo", None),
+        "ml_hgb": ("adaptativo_ml", str(dir_models / "modelo_hgb_15m.joblib")),
+        "ml_rf":  ("adaptativo_ml", str(dir_models / "modelo_rf_15m.joblib")),
+        "ml_svr": ("adaptativo_ml", str(dir_models / "modelo_svr_15m.joblib")),
+    }
+    prots_sel = protocolos or list(mapa_prot.keys())
 
     dir_data.mkdir(parents=True, exist_ok=True)
-    csv_eval = dir_data / "evaluacion_pareada_semaforo.csv"
-    csv_logs = dir_data / "log_control_adaptativo_muestra.csv"
+    csv_eval = dir_data / "evaluacion_pareada_15min.csv"
 
     df_prev = pd.read_csv(csv_eval) if (reanudar and csv_eval.exists()) else pd.DataFrame()
     hechas = set()
     if not df_prev.empty:
         for _, r in df_prev.iterrows():
-            hechas.add((str(r["escenario"]), str(r["periodo"]), int(r["semilla"]), str(r["modo_control"])))
+            hechas.add((str(r["escenario"]), int(r["semilla"]), str(r["protocolo"])))
 
     tareas = []
-    for esc, per in casos:
-        for sem in semillas:
-            if (esc, per, sem, "fijo") not in hechas:
-                tareas.append((str(dir_sumo), esc, per, sem, "fijo", None, "sincronizado"))
-            if (esc, per, sem, "adaptativo_ml") not in hechas:
-                tareas.append((str(dir_sumo), esc, per, sem, "adaptativo_ml", str(ruta_modelo), "sincronizado"))
+    for sem in semillas:
+        for esc in ESCENARIOS_CONTINUOS:
+            for prot in prots_sel:
+                if (esc, sem, prot) not in hechas:
+                    modo, r_mod = mapa_prot[prot]
+                    tareas.append((str(dir_sumo), esc, sem, prot, modo, r_mod))
+
+    total_pend = len(tareas)
+    if max_runs is not None and len(tareas) > max_runs:
+        tareas = tareas[:max_runs]
 
     t0 = time.time()
-    print(f"Pendientes: {len(tareas)} simulaciones pareadas (ya guardadas: {len(hechas)})...")
+    print(f"Ejecutando lote de {len(tareas)} jornadas (pendientes totales: {total_pend}, ya guardadas: {len(hechas)})...", flush=True)
     resumenes = []
-    logs = []
     completadas = 0
+
+    def _guardar_parcial() -> pd.DataFrame:
+        df_n = pd.DataFrame(resumenes)
+        df_all = pd.concat([df_prev, df_n], ignore_index=True) if not df_prev.empty else df_n
+        df_all = df_all.drop_duplicates(
+            subset=["escenario", "semilla", "protocolo"], keep="last"
+        ).sort_values(["escenario", "semilla", "protocolo"]).reset_index(drop=True)
+        df_all.to_csv(csv_eval, index=False, encoding="utf-8")
+        return df_all
+
     if tareas:
         with ProcessPoolExecutor(max_workers=max_workers) as pool:
-            futuros = {pool.submit(_worker_evaluacion, t): t for t in tareas}
+            futuros = {pool.submit(_worker_evaluacion_15min, t): t for t in tareas}
             for fut in as_completed(futuros):
-                res, df_log = fut.result()
+                res, _ = fut.result()
                 resumenes.append(res)
-                if not df_log.empty and res["semilla"] == 301:
-                    logs.append(df_log)
                 completadas += 1
-                if completadas % 12 == 0 or completadas == len(tareas):
-                    print(f"  Progreso: {completadas}/{len(tareas)} ({time.time() - t0:.1f}s)")
-
-    df_nuevas = pd.DataFrame(resumenes)
-    df_eval = pd.concat([df_prev, df_nuevas], ignore_index=True) if not df_prev.empty else df_nuevas
-    df_eval = df_eval.drop_duplicates(
-        subset=["escenario", "periodo", "semilla", "modo_control"], keep="last"
-    ).sort_values(["escenario", "periodo", "semilla", "modo_control"]).reset_index(drop=True)
-    df_eval.to_csv(csv_eval, index=False, encoding="utf-8")
-
-    if logs:
-        df_logs = pd.concat(logs, ignore_index=True)
-        df_logs.to_csv(csv_logs, index=False, encoding="utf-8")
-    elif csv_logs.exists():
-        df_logs = pd.read_csv(csv_logs)
+                _guardar_parcial()
+                print(
+                    f"  [{completadas}/{len(tareas)} | {time.time() - t0:.1f}s] "
+                    f"{res['escenario']} s{res['semilla']} {res['protocolo']} -> espera={res['espera_media_s']:.2f}s",
+                    flush=True,
+                )
+        df_eval = _guardar_parcial()
     else:
-        df_logs = pd.DataFrame()
+        df_eval = df_prev
 
-    print(f"Evaluación guardada en {csv_eval} | Total filas: {len(df_eval)} ({time.time() - t0:.1f}s)")
-    return df_eval, df_logs
+    print(f"Evaluación guardada en {csv_eval} | Total filas: {len(df_eval)} ({time.time() - t0:.1f}s)", flush=True)
+    return df_eval
 
 
 if __name__ == "__main__":
-    # Prueba piloto rápida (1 semilla por escenario) para validar la regla adaptativa
+    import argparse
+
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--semillas", type=int, nargs="+", default=[301, 302, 303, 304, 305])
+    parser.add_argument("--workers", type=int, default=6)
+    parser.add_argument("--max-runs", type=int, default=None)
+    args = parser.parse_args()
+
     raiz = Path(__file__).resolve().parents[1]
-    dir_s = raiz / "sumo"
-    modelo_p = raiz / "models" / "mejor_modelo_ucp.joblib"
-    df_ev, df_lg = evaluar_escenarios_pareados(dir_s, modelo_p, raiz / "data", semillas=[301], max_workers=6)
-    piv = df_ev.pivot_table(index=["escenario", "periodo"], columns="modo_control", values=["espera_media_s", "demora_media_s", "co2_kg"])
-    print("\nPiloto rápido (semilla 301):")
-    for idx in piv.index:
-        f_w = piv.loc[idx, ("espera_media_s", "fijo")]
-        a_w = piv.loc[idx, ("espera_media_s", "adaptativo_ml")]
-        mej = (f_w - a_w) / f_w * 100.0
-        print(f"  {idx[0]:<14} {idx[1]:<12} | Fijo={f_w:5.1f}s -> Adapt={a_w:5.1f}s ({mej:+5.1f}%)")
+    df_ev = evaluar_protocolos_15min(
+        dir_sumo=raiz / "sumo",
+        dir_models=raiz / "models",
+        dir_data=raiz / "data",
+        semillas=args.semillas,
+        max_workers=args.workers,
+        max_runs=args.max_runs,
+        reanudar=True,
+    )
+    piv = df_ev.pivot_table(index="escenario", columns="protocolo", values="espera_media_s", aggfunc="mean")
+    print("\nEspera media (s) por escenario y protocolo:")
+    print(piv.round(2).to_string())
+

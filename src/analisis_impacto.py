@@ -1,10 +1,14 @@
 """
 Análisis Estadístico Pareado e Impacto Ambiental y Económico (S/)
-para la comparación Tiempo Fijo vs. Semáforo Adaptativo ML (SVR).
+para la comparación de 5 protocolos semafóricos sobre jornadas continuas (13.5 h, cortes cada 15 min):
+  - Tiempo Fijo (42/42 s)
+  - Adaptativo sin ML (reactivo, usa carga UCP del bloque actual)
+  - Top 3 ML: HistGradientBoosting (LightGBM), Random Forest y SVR (RBF)
 
-Utiliza los resultados de las 10 semillas aleatorias pareadas por escenario guardados en
-`data/evaluacion_pareada_semaforo.csv` y aplica pruebas pareadas (t-test y Wilcoxon) más
-una valorización económica conservadora para Lima Metropolitana.
+Cuantifica por separado:
+  1) El beneficio total del sistema (Mejor ML vs. Tiempo Fijo)
+  2) El aporte base de la regla adaptativa sin predicción (Sin ML vs. Tiempo Fijo)
+  3) El beneficio adicional puro atribuible al Machine Learning (Mejor ML vs. Sin ML)
 """
 
 from __future__ import annotations
@@ -15,124 +19,286 @@ import pandas as pd
 from scipy import stats
 
 
-NOMBRES_CASOS = {
-    ("Demanda_Baja", "mediodia"):    "1. Demanda Baja (Mediodía fluido)",
-    ("Estres_Tunel", "manana"):      "2. Desvío del Túnel JP (Estrés asimétrico)",
-    ("Base_Jueves",  "tarde_noche"): "3. Día Hábil Base (Tarde–Noche, La Rambla)",
-    ("Estres_Buses", "manana"):      "4. Sobrecarga de Buses (Estación La Cultura)",
-    ("Base_Jueves",  "manana"):      "5. Día Hábil Base (Mañana, hora punta)",
-    ("Demanda_Alta", "manana"):      "6. Demanda Alta (Saturación generalizada)",
+ORDEN_ESCENARIOS = [
+    "Demanda_Baja",
+    "Base_Jueves",
+    "Demanda_Alta",
+    "Estres_Tunel",
+    "Estres_Buses",
+    "Estres_Evento_SanBorja",
+]
+
+NOMBRES_ESCENARIOS = {
+    "Demanda_Baja":           "1. Demanda Baja (día fluido)",
+    "Base_Jueves":            "2. Día Hábil Base (Jueves)",
+    "Demanda_Alta":           "3. Demanda Alta (día pesado)",
+    "Estres_Tunel":           "4. Desvío del Túnel (atípico)",
+    "Estres_Buses":           "5. Sobrecarga de Buses (atípico)",
+    "Estres_Evento_SanBorja": "6. Evento Masivo San Borja (atípico)",
 }
 
-# Parámetros conservadores para valorización en Lima Metropolitana (transparentes y defendibles)
-OCUPACION_PROM_PERS_VEH = 1.50   # personas/vehículo (conservador considerando autos + buses)
-VALOR_HORA_PERSONA_SOLES = 10.00 # S/ por hora-persona ahorrada (referencia conservadora MTC/MEF)
+ETIQUETAS_CORTAS_ESC = {
+    "Demanda_Baja":           "Demanda Baja\n(Día fluido)",
+    "Base_Jueves":            "Día Hábil Base\n(Jueves)",
+    "Demanda_Alta":           "Demanda Alta\n(Día pesado)",
+    "Estres_Tunel":           "Desvío Túnel\n(Atípico)",
+    "Estres_Buses":           "Sobrecarga Buses\n(Atípico)",
+    "Estres_Evento_SanBorja": "Evento Masivo\n(Atípico)",
+}
+
+NOMBRES_PROTOCOLOS = {
+    "fijo":   "Tiempo Fijo (42/42 s)",
+    "sin_ml": "Adaptativo sin ML",
+    "ml_hgb": "Adaptativo + LightGBM",
+    "ml_rf":  "Adaptativo + Random Forest",
+    "ml_svr": "Adaptativo + SVR (RBF)",
+}
+
+# Composición anual realista (365 días = 315 días cotidianos + 50 días con contingencias atípicas)
+DIAS_ANIO_ESCENARIO = {
+    "Base_Jueves":            180,
+    "Demanda_Alta":           80,
+    "Demanda_Baja":           55,
+    "Estres_Tunel":           17,
+    "Estres_Buses":           17,
+    "Estres_Evento_SanBorja": 16,
+}
+
+# Parámetros conservadores para valorización en Lima Metropolitana
+OCUPACION_PROM_PERS_VEH = 1.50    # personas/vehículo (conservador considerando autos + buses)
+VALOR_HORA_PERSONA_SOLES = 10.00  # S/ por hora-persona ahorrada (referencia prudente MTC/MEF)
 PRECIO_COMBUSTIBLE_SOLES_L = 4.50 # S/ por litro (~S/ 17.00 / galón en Lima)
 
 
-def _etiqueta_p(p: float) -> str:
-    if p < 0.001:
-        return "p < 0.001 (Sí)"
-    if p < 0.05:
-        return f"p = {p:.3f} (Sí)"
-    return f"p = {p:.3f} (No)"
+def _pruebas_pareadas(a: np.ndarray, b: np.ndarray) -> tuple[float, float, float]:
+    """Calcula t-test pareado y Wilcoxon para (a - b), donde positivo indica que b mejora a."""
+    diff = a - b
+    if len(diff) >= 2 and np.std(diff, ddof=1) > 1e-9:
+        t_stat, p_t = stats.ttest_rel(a, b)
+        try:
+            _, p_w = stats.wilcoxon(a, b)
+        except ValueError:
+            p_w = float(p_t)
+        return float(t_stat), float(p_t), float(p_w)
+    return float("nan"), 1.0, 1.0
 
 
-def construir_resumen_pareado(df_eval: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
+def seleccionar_ganador_ml(df_eval: pd.DataFrame) -> tuple[str, pd.DataFrame]:
     """
-    Construye:
-      1) df_estad: tabla estadística pareada (Tiempo Fijo vs. Adaptativo SVR + t-test y Wilcoxon).
-      2) df_impacto: tabla de impacto ambiental (CO2, combustible) y económico (S/) por franja de 3 h.
+    Evalúa los 3 modelos ML (ml_hgb, ml_rf, ml_svr) frente a fijo y sin_ml usando el promedio
+    ponderado anual (365 días) de espera, demora y CO2, retornando el código del modelo ganador
+    y la tabla resumen global por protocolo.
     """
+    prots = [p for p in ["fijo", "sin_ml", "ml_hgb", "ml_rf", "ml_svr"] if p in df_eval["protocolo"].unique()]
+    filas = []
+    for prot in prots:
+        sub = df_eval[df_eval["protocolo"] == prot]
+        med = sub.groupby("escenario")[["espera_media_s", "demora_media_s", "espera_p95_s", "espera_total_horas", "co2_kg", "combustible_L", "vehiculos"]].mean()
+
+        pesos = pd.Series(DIAS_ANIO_ESCENARIO).reindex(med.index)
+        w_pond = float((med["espera_media_s"] * pesos).sum() / pesos.sum())
+        d_pond = float((med["demora_media_s"] * pesos).sum() / pesos.sum())
+        w_norm = float(med.loc[["Demanda_Baja", "Base_Jueves", "Demanda_Alta"], "espera_media_s"].mean())
+        w_estr = float(med.loc[["Estres_Tunel", "Estres_Buses", "Estres_Evento_SanBorja"], "espera_media_s"].mean())
+        hrs_anual = float((med["espera_total_horas"] * pesos).sum())
+        co2_anual_t = float((med["co2_kg"] * pesos).sum() / 1000.0)
+        comb_anual_L = float((med["combustible_L"] * pesos).sum())
+
+        filas.append({
+            "protocolo": prot,
+            "Protocolo": NOMBRES_PROTOCOLOS[prot],
+            "Espera pond. anual (s)": round(w_pond, 2),
+            "Espera cotidianos (s)": round(w_norm, 2),
+            "Espera atípicos (s)": round(w_estr, 2),
+            "Demora pond. anual (s)": round(d_pond, 2),
+            "Espera anual (h-veh)": round(hrs_anual, 0),
+            "CO2 anual (t)": round(co2_anual_t, 1),
+            "Combustible anual (L)": round(comb_anual_L, 0),
+        })
+
+    df_glob = pd.DataFrame(filas)
+    fijo_w = float(df_glob.loc[df_glob["protocolo"] == "fijo", "Espera pond. anual (s)"].iloc[0])
+    df_glob["Reducción vs. Fijo (%)"] = ((fijo_w - df_glob["Espera pond. anual (s)"]) / fijo_w * 100.0).round(2)
+
+    df_ml = df_glob[df_glob["protocolo"].str.startswith("ml_")].sort_values("Espera pond. anual (s)")
+    ganador = str(df_ml.iloc[0]["protocolo"])
+    return ganador, df_glob
+
+
+def construir_analisis_completo(
+    df_eval: pd.DataFrame,
+    prot_ganador: str | None = None,
+) -> tuple[str, pd.DataFrame, pd.DataFrame, pd.DataFrame, pd.DataFrame]:
+    """
+    Retorna:
+      1) prot_ganador: código del mejor modelo ML en SUMO ('ml_hgb', 'ml_rf' o 'ml_svr')
+      2) df_glob: resumen ponderado anual de los 5 protocolos
+      3) df_est: tabla estadística pareada por escenario (Fijo vs. Sin ML vs. Top 3 + pruebas)
+      4) df_imp_diario: impacto ambiental y económico diario (13.5 h) por escenario
+      5) df_descomposicion_anual: proyección anual (365 días) separando Regla Adaptativa vs. Aporte puro ML
+    """
+    gan_auto, df_glob = seleccionar_ganador_ml(df_eval)
+    prot_g = prot_ganador or gan_auto
+
     filas_est = []
     filas_imp = []
 
-    orden_claves = list(NOMBRES_CASOS.keys())
-    for esc, per in orden_claves:
-        sub = df_eval[(df_eval["escenario"] == esc) & (df_eval["periodo"] == per)]
+    for esc in ORDEN_ESCENARIOS:
+        sub = df_eval[df_eval["escenario"] == esc]
         if sub.empty:
             continue
 
-        fijo = sub[sub["modo_control"] == "fijo"].sort_values("semilla").reset_index(drop=True)
-        adap = sub[sub["modo_control"] == "adaptativo_ml"].sort_values("semilla").reset_index(drop=True)
-        assert (fijo["semilla"].values == adap["semilla"].values).all(), "Semillas desalineadas"
+        piv_w = sub.pivot(index="semilla", columns="protocolo", values="espera_media_s").sort_index()
+        piv_d = sub.pivot(index="semilla", columns="protocolo", values="demora_media_s").sort_index()
+        piv_p95 = sub.pivot(index="semilla", columns="protocolo", values="espera_p95_s").sort_index()
+        piv_h = sub.pivot(index="semilla", columns="protocolo", values="espera_total_horas").sort_index()
+        piv_co2 = sub.pivot(index="semilla", columns="protocolo", values="co2_kg").sort_index()
+        piv_fuel = sub.pivot(index="semilla", columns="protocolo", values="combustible_L").sort_index()
+        piv_veh = sub.pivot(index="semilla", columns="protocolo", values="vehiculos").sort_index()
 
-        n_sem = len(fijo)
-        w_f, w_a = fijo["espera_media_s"].values, adap["espera_media_s"].values
-        l_f, l_a = fijo["demora_media_s"].values, adap["demora_media_s"].values
-        p95_f, p95_a = fijo["espera_p95_s"].values, adap["espera_p95_s"].values
-        co2_f, co2_a = fijo["co2_kg"].values, adap["co2_kg"].values
-        comb_f, comb_a = fijo["combustible_L"].values, adap["combustible_L"].values
-        hrs_f, hrs_a = fijo["espera_total_horas"].values, adap["espera_total_horas"].values
+        n_sem = len(piv_w)
+        w_f = piv_w["fijo"].values
+        w_s = piv_w["sin_ml"].values
+        w_g = piv_w[prot_g].values
 
-        diff_w = w_f - w_a  # positivo = mejora (menor espera)
-        mej_w_pct = float((w_f.mean() - w_a.mean()) / w_f.mean() * 100.0)
-        mej_l_pct = float((l_f.mean() - l_a.mean()) / l_f.mean() * 100.0)
-        mej_co2_pct = float((co2_f.mean() - co2_a.mean()) / co2_f.mean() * 100.0)
+        t_gf, p_t_gf, p_w_gf = _pruebas_pareadas(w_f, w_g)
+        t_gs, p_t_gs, p_w_gs = _pruebas_pareadas(w_s, w_g)
 
-        if n_sem >= 2 and np.std(diff_w, ddof=1) > 1e-9:
-            t_stat, p_t = stats.ttest_rel(w_f, w_a)
-            try:
-                _, p_wilc = stats.wilcoxon(w_f, w_a)
-            except ValueError:
-                p_wilc = float(p_t)
-        else:
-            t_stat, p_t, p_wilc = np.nan, 1.0, 1.0
+        red_total_pct = (w_f.mean() - w_g.mean()) / w_f.mean() * 100.0
+        red_sinml_pct = (w_f.mean() - w_s.mean()) / w_f.mean() * 100.0
+        red_ml_vs_sinml_pct = (w_s.mean() - w_g.mean()) / w_s.mean() * 100.0
+        red_dem_pct = (piv_d["fijo"].mean() - piv_d[prot_g].mean()) / piv_d["fijo"].mean() * 100.0
 
-        etiqueta = NOMBRES_CASOS[(esc, per)]
+        mejor_esc_ml = min(["ml_hgb", "ml_rf", "ml_svr"], key=lambda p: piv_w[p].mean())
+
         filas_est.append({
             "escenario_cod": esc,
-            "periodo_cod": per,
-            "Escenario": etiqueta,
+            "Escenario": NOMBRES_ESCENARIOS[esc],
             "n_semillas": n_sem,
-            "Espera Fijo (s)": round(float(w_f.mean()), 2),
-            "DE Fijo (s)": round(float(w_f.std(ddof=1)), 2) if n_sem > 1 else 0.0,
-            "Espera SVR (s)": round(float(w_a.mean()), 2),
-            "DE SVR (s)": round(float(w_a.std(ddof=1)), 2) if n_sem > 1 else 0.0,
-            "Reducción Espera (%)": round(mej_w_pct, 1),
-            "Reducción Demora (%)": round(mej_l_pct, 1),
-            "Espera P95 Fijo (s)": round(float(p95_f.mean()), 1),
-            "Espera P95 SVR (s)": round(float(p95_a.mean()), 1),
-            "t_pareado": round(float(t_stat), 2) if not np.isnan(t_stat) else np.nan,
-            "p_ttest": float(p_t),
-            "p_wilcoxon": float(p_wilc),
-            "Significativo (α=0.05)": _etiqueta_p(float(p_t)),
+            "Fijo (s)": round(float(w_f.mean()), 2),
+            "DE Fijo": round(float(w_f.std(ddof=1)), 2) if n_sem > 1 else 0.0,
+            "Sin ML (s)": round(float(w_s.mean()), 2),
+            "LightGBM (s)": round(float(piv_w["ml_hgb"].mean()), 2),
+            "Random Forest (s)": round(float(piv_w["ml_rf"].mean()), 2),
+            "SVR (s)": round(float(piv_w["ml_svr"].mean()), 2),
+            "Ganador ML (s)": round(float(w_g.mean()), 2),
+            "DE Ganador": round(float(w_g.std(ddof=1)), 2) if n_sem > 1 else 0.0,
+            "Mejor ML esc.": NOMBRES_PROTOCOLOS[mejor_esc_ml].replace("Adaptativo + ", ""),
+            "Red. vs Fijo (%)": round(float(red_total_pct), 1),
+            "Red. SinML vs Fijo (%)": round(float(red_sinml_pct), 1),
+            "Extra ML vs SinML (%)": round(float(red_ml_vs_sinml_pct), 2),
+            "Red. Demora (%)": round(float(red_dem_pct), 1),
+            "P95 Fijo (s)": round(float(piv_p95["fijo"].mean()), 1),
+            "P95 Ganador (s)": round(float(piv_p95[prot_g].mean()), 1),
+            "p_ttest_vs_fijo": float(p_t_gf),
+            "p_wilc_vs_fijo": float(p_w_gf),
+            "p_ttest_vs_sinml": float(p_t_gs),
+            "victorias_vs_fijo": int((w_f > w_g).sum()),
+            "victorias_vs_sinml": int((w_s > w_g).sum()),
         })
 
-        # Impacto ambiental y económico promedio por franja de 3 horas
-        hrs_veh_ahorr = float((hrs_f - hrs_a).mean())
-        hrs_pers_ahorr = hrs_veh_ahorr * OCUPACION_PROM_PERS_VEH
-        co2_evitado_kg = float((co2_f - co2_a).mean())
-        comb_ahorrado_L = float((comb_f - comb_a).mean())
+        # Impacto diario (13.5 h) — Total (Ganador ML vs Fijo) y Puro ML (Ganador ML vs Sin ML)
+        hrs_veh_tot = float((piv_h["fijo"] - piv_h[prot_g]).mean())
+        hrs_veh_ml = float((piv_h["sin_ml"] - piv_h[prot_g]).mean())
+        hrs_pers_tot = hrs_veh_tot * OCUPACION_PROM_PERS_VEH
+        hrs_pers_ml = hrs_veh_ml * OCUPACION_PROM_PERS_VEH
 
-        ahorro_tiempo_s = hrs_pers_ahorr * VALOR_HORA_PERSONA_SOLES
-        ahorro_comb_s = comb_ahorrado_L * PRECIO_COMBUSTIBLE_SOLES_L
-        ahorro_total_s = ahorro_tiempo_s + ahorro_comb_s
+        co2_tot = float((piv_co2["fijo"] - piv_co2[prot_g]).mean())
+        co2_ml = float((piv_co2["sin_ml"] - piv_co2[prot_g]).mean())
+        co2_pct = float(co2_tot / piv_co2["fijo"].mean() * 100.0)
+
+        comb_tot = float((piv_fuel["fijo"] - piv_fuel[prot_g]).mean())
+        comb_ml = float((piv_fuel["sin_ml"] - piv_fuel[prot_g]).mean())
+
+        s_tiempo_tot = hrs_pers_tot * VALOR_HORA_PERSONA_SOLES
+        s_comb_tot = comb_tot * PRECIO_COMBUSTIBLE_SOLES_L
+        s_tot = s_tiempo_tot + s_comb_tot
+
+        s_tiempo_ml = hrs_pers_ml * VALOR_HORA_PERSONA_SOLES
+        s_comb_ml = comb_ml * PRECIO_COMBUSTIBLE_SOLES_L
+        s_ml = s_tiempo_ml + s_comb_ml
 
         filas_imp.append({
             "escenario_cod": esc,
-            "periodo_cod": per,
-            "Escenario": etiqueta,
-            "Vehículos prom. (3 h)": int(round(float(fijo["vehiculos"].mean()))),
-            "Horas-persona ahorradas (3 h)": round(hrs_pers_ahorr, 1),
-            "CO2 evitado (kg / 3 h)": round(co2_evitado_kg, 1),
-            "Reducción CO2 (%)": round(mej_co2_pct, 1),
-            "Combustible ahorrado (L / 3 h)": round(comb_ahorrado_L, 1),
-            "Ahorro tiempo (S/ / 3 h)": round(ahorro_tiempo_s, 1),
-            "Ahorro comb. (S/ / 3 h)": round(ahorro_comb_s, 1),
-            "Beneficio total (S/ / 3 h)": round(ahorro_total_s, 1),
+            "Escenario": NOMBRES_ESCENARIOS[esc],
+            "Dias_anio": DIAS_ANIO_ESCENARIO[esc],
+            "Vehiculos_dia": int(round(float(piv_veh["fijo"].mean()))),
+            "Horas_pers_dia_tot": round(hrs_pers_tot, 1),
+            "Horas_pers_dia_ml": round(hrs_pers_ml, 1),
+            "CO2_kg_dia_tot": round(co2_tot, 1),
+            "CO2_kg_dia_ml": round(co2_ml, 1),
+            "Red_CO2_pct": round(co2_pct, 2),
+            "Comb_L_dia_tot": round(comb_tot, 1),
+            "Comb_L_dia_ml": round(comb_ml, 1),
+            "Soles_tiempo_dia_tot": round(s_tiempo_tot, 1),
+            "Soles_comb_dia_tot": round(s_comb_tot, 1),
+            "Soles_dia_tot": round(s_tot, 1),
+            "Soles_dia_ml": round(s_ml, 1),
         })
 
-    return pd.DataFrame(filas_est), pd.DataFrame(filas_imp)
+    df_est = pd.DataFrame(filas_est)
+    df_imp = pd.DataFrame(filas_imp)
+
+    # Descomposición anual (365 días ponderados): Total vs. Regla Adaptativa sola vs. Aporte puro ML
+    dias = df_imp["Dias_anio"]
+    hrs_tot_an = float((df_imp["Horas_pers_dia_tot"] * dias).sum())
+    hrs_ml_an = float((df_imp["Horas_pers_dia_ml"] * dias).sum())
+    hrs_regla_an = hrs_tot_an - hrs_ml_an
+
+    co2_tot_an = float((df_imp["CO2_kg_dia_tot"] * dias).sum() / 1000.0)
+    co2_ml_an = float((df_imp["CO2_kg_dia_ml"] * dias).sum() / 1000.0)
+    co2_regla_an = co2_tot_an - co2_ml_an
+
+    comb_tot_an = float((df_imp["Comb_L_dia_tot"] * dias).sum())
+    comb_ml_an = float((df_imp["Comb_L_dia_ml"] * dias).sum())
+    comb_regla_an = comb_tot_an - comb_ml_an
+
+    sol_tot_an = float((df_imp["Soles_dia_tot"] * dias).sum())
+    sol_ml_an = float((df_imp["Soles_dia_ml"] * dias).sum())
+    sol_regla_an = sol_tot_an - sol_ml_an
+
+    df_desc = pd.DataFrame([
+        {
+            "Componente": "1. Regla adaptativa sola (Sin ML vs. Fijo)",
+            "Horas-persona / año": round(hrs_regla_an, 0),
+            "CO2 evitado (t / año)": round(co2_regla_an, 1),
+            "Combustible (L / año)": round(comb_regla_an, 0),
+            "Beneficio económico (S/ / año)": round(sol_regla_an, 0),
+            "Participación (%)": round(sol_regla_an / sol_tot_an * 100.0, 1) if sol_tot_an else 0.0,
+        },
+        {
+            "Componente": f"2. Aporte adicional puro del ML ({NOMBRES_PROTOCOLOS[prot_g]} vs. Sin ML)",
+            "Horas-persona / año": round(hrs_ml_an, 0),
+            "CO2 evitado (t / año)": round(co2_ml_an, 1),
+            "Combustible (L / año)": round(comb_ml_an, 0),
+            "Beneficio económico (S/ / año)": round(sol_ml_an, 0),
+            "Participación (%)": round(sol_ml_an / sol_tot_an * 100.0, 1) if sol_tot_an else 0.0,
+        },
+        {
+            "Componente": f"TOTAL SISTEMA ({NOMBRES_PROTOCOLOS[prot_g]} vs. Tiempo Fijo)",
+            "Horas-persona / año": round(hrs_tot_an, 0),
+            "CO2 evitado (t / año)": round(co2_tot_an, 1),
+            "Combustible (L / año)": round(comb_tot_an, 0),
+            "Beneficio económico (S/ / año)": round(sol_tot_an, 0),
+            "Participación (%)": 100.0,
+        },
+    ])
+
+    return prot_g, df_glob, df_est, df_imp, df_desc
 
 
 if __name__ == "__main__":
     raiz = Path(__file__).resolve().parents[1]
-    df_ev = pd.read_csv(raiz / "data" / "evaluacion_pareada_semaforo.csv")
-    df_est, df_imp = construir_resumen_pareado(df_ev)
-    df_est.to_csv(raiz / "data" / "resumen_estadistico_pareado.csv", index=False, encoding="utf-8")
-    df_imp.to_csv(raiz / "data" / "resumen_impacto_economico.csv", index=False, encoding="utf-8")
-    print("=== RESUMEN ESTADÍSTICO PAREADO ===")
-    print(df_est[["Escenario", "Espera Fijo (s)", "Espera SVR (s)", "Reducción Espera (%)", "Significativo (α=0.05)"]].to_string(index=False))
-    print("\n=== RESUMEN IMPACTO AMBIENTAL Y ECONÓMICO (por franja de 3 h) ===")
-    print(df_imp[["Escenario", "Horas-persona ahorradas (3 h)", "CO2 evitado (kg / 3 h)", "Reducción CO2 (%)", "Beneficio total (S/ / 3 h)"]].to_string(index=False))
+    csv_ev = raiz / "data" / "evaluacion_pareada_15min.csv"
+    df_ev = pd.read_csv(csv_ev)
+    prot_g, df_glob, df_est, df_imp, df_desc = construir_analisis_completo(df_ev)
+    df_est.to_csv(raiz / "data" / "resumen_estadistico_15min.csv", index=False, encoding="utf-8")
+    df_imp.to_csv(raiz / "data" / "resumen_impacto_15min.csv", index=False, encoding="utf-8")
+    df_desc.to_csv(raiz / "data" / "descomposicion_anual_15min.csv", index=False, encoding="utf-8")
+    print(f"Ganador ML en SUMO: {prot_g} ({NOMBRES_PROTOCOLOS[prot_g]})")
+    print("\n=== RESUMEN PONDERADO ANUAL ===")
+    print(df_glob.to_string(index=False))
+    print("\n=== COMPARATIVA POR ESCENARIO ===")
+    print(df_est[["Escenario", "Fijo (s)", "Sin ML (s)", "LightGBM (s)", "Random Forest (s)", "SVR (s)", "Red. vs Fijo (%)", "Extra ML vs SinML (%)"]].to_string(index=False))
+    print("\n=== DESCOMPOSICIÓN ANUAL (365 DÍAS) ===")
+    print(df_desc.to_string(index=False))
