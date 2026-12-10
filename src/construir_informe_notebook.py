@@ -53,28 +53,34 @@ def construir_informe():
 ## 2. Planteamiento del Problema y Justificación
 
 ### ¿Cuál es el problema?
-El tráfico en Lima es un problema diario que cuesta tiempo, combustible y calidad de vida: se estima que la congestión en la capital genera pérdidas cercanas a **S/ 20,000 millones al año** (alrededor del **2% del PBI nacional**), además de aumentar la contaminación por vehículos detenidos con el motor encendido.
+El tráfico en Lima es un problema diario que cuesta tiempo, combustible y calidad de vida: se estima que la congestión en la capital genera pérdidas cercanas a **S/ 20,000 millones al año** (alrededor del **2% del PBI nacional**), además de incrementar las emisiones contaminantes de miles de vehículos detenidos con el motor encendido.
 
-Uno de los cruces más complicados de la ciudad está en **San Borja**, en la intersección de la **Av. Javier Prado Este con la Av. Aviación** (donde se encuentran la Estación La Cultura, el Centro Comercial La Rambla, el Gran Teatro Nacional y la Biblioteca Nacional). En esta zona confluyen la pista auxiliar de Javier Prado, las rampas del túnel de la Vía Expresa, los buses del Corredor Rojo y el transporte público de Aviación. Por eso, en hora punta el cruce colapsa: estudios municipales recientes (2026) lo clasifican en **Nivel de Servicio F** (saturado), con buses del Corredor Rojo avanzando a unos **12.6 km/h** y autos particulares bajando incluso hasta **7.2 km/h**.
+Uno de los cruces más críticos de la ciudad está en **San Borja**, en la intersección de la **Av. Javier Prado Este con la Av. Aviación** (nodo de la Estación La Cultura, el Centro Comercial La Rambla, el Gran Teatro Nacional y la Biblioteca Nacional). En esta esquina confluyen la pista auxiliar de Javier Prado, las rampas del túnel de la Vía Expresa, los buses del Corredor Rojo y el transporte público de Av. Aviación. Estudios municipales recientes (2026) clasifican este punto en **Nivel de Servicio F** (saturado), con buses avanzando a **12.6 km/h** y autos particulares cayendo hasta **7.2 km/h** en hora punta.
 
-El problema de fondo con los **semáforos tradicionales** es que funcionan con **tiempos fijos**: siempre entregan la misma cantidad de segundos de luz verde a cada avenida, sin importar qué esté pasando realmente en la calle. Sin embargo, el tráfico en este cruce **no es igual todo el día ni toda la semana**:
-- En la **mañana**, el flujo entra con fuerza en un sentido y hay mayor carga de buses y camiones de reparto.
-- Al **mediodía**, baja el volumen de autos pero sube con fuerza la proporción de motocicletas (más del `18%` del flujo medido en campo).
-- En la **tarde–noche**, la presión cambia de sentido y casi desaparecen los camiones.
-- Entre un **día laborable (como martes)**, un **viernes por la noche** y un **fin de semana**, el desbalance entre avenidas cambia por completo.
+El problema de fondo de los **semáforos tradicionales de tiempos fijos** es que repiten siempre la misma duración de luz verde para cada avenida, ignorando que el volumen de vehículos cambia continuamente y rara vez llega equilibrado entre ambos ejes:
+- **Días de baja demanda (fines de semana o feriados):** El flujo vehicular cae con fuerza, pero un ciclo fijo largo (`90 s`) mantiene a los vehículos esperando innecesariamente frente a pistas prácticamente vacías.
+- **Horas punta desbalanceadas (mañana vs. tarde–noche):** En la mañana la carga se concentra en Javier Prado hacia el oeste, mientras que en la tarde–noche el flujo dominante se invierte hacia el este y crece la presión desde Av. Aviación; un reparto inmóvil favorece al sentido equivocado durante buena parte de la jornada.
+- **Días de alta congestión (viernes o quincenas):** El aumento de autos y la mayor lentitud de los buses en los paraderos saturan los accesos principales, pero el semáforo fijo no puede ampliar el ciclo ni reasignar segundos donde realmente crecen las colas.
+- **Eventos atípicos en la zona:** Un desvío por incidente dentro del Túnel de Javier Prado, una sobrecarga de buses en Estación La Cultura o un evento masivo en el Gran Teatro Nacional / La Rambla recarga bruscamente un solo eje mientras la avenida transversal desperdicia luz verde.
 
-Cuando un semáforo mantiene tiempos rígidos frente a un tráfico que cambia tanto, termina "regalando" luz verde a calles poco cargadas mientras el sentido más saturado acumula colas largas.
+En cualquiera de estos escenarios, mantener tiempos rígidos frente a demandas desbalanceadas hace que el semáforo fijo sea estructuralmente ineficiente: **regala segundos valiosos de verde al sentido despejado mientras el sentido crítico colapsa**.
 
 ### ¿Qué planteamos hacer?
-En lugar de intentar programar reglas complicadas a mano o usar modelos de inteligencia artificial difíciles de controlar, proponemos un sistema directo en **dos etapas fáciles de entender**:
+La idea base para superar al semáforo fijo es un **semáforo adaptativo**: un sistema que cambia sus tiempos según cuántos vehículos están llegando. Cuando hay poco tráfico, hace los cambios de luz más rápidos para que nadie espere frente a calles vacías; cuando una avenida viene cargada, le entrega más segundos de luz verde. Además, no trata a todos los vehículos igual: como un bus ocupa mucho más espacio y lleva a decenas de personas, pesa más en el reparto que un auto o una moto, siempre respetando un tiempo mínimo de verde para que peatones y conductores crucen con seguridad.
 
-1. **Predecir el tráfico con anticipación (Machine Learning):** A partir de datos reales del cruce y mediciones de los minutos previos, un modelo de *Machine Learning* predice **cuánta carga vehicular va a llegar** a cada avenida en el siguiente bloque de tiempo (por ejemplo, en los próximos 5 minutos).
-2. **Ajustar la luz verde antes de que ocurra el atasco:** Con esa predicción, el semáforo redistribuye los segundos de luz verde dándole más tiempo al acceso que viene más cargado —y tomando en cuenta el tamaño/tipo de vehículo, porque un bus grande ocupa más espacio y mueve a más personas que un auto o una moto—, pero respetando siempre un tiempo mínimo de verde para que ningún sentido quede bloqueado.
+El problema en la vida real es que instalar sensores que midan segundo a segundo cada detalle del tráfico en todo el cruce es caro y difícil de mantener. Lo que sí es práctico es recibir **conteos de vehículos cada 15 minutos**. Sin embargo, en 15 minutos el tránsito puede cambiar bastante: si el semáforo solo mira lo que acaba de pasar y reacciona tarde, cuando llega una oleada fuerte de vehículos el cruce ya se llenó de colas antes de que el sistema alcance a corregir.
+
+Por eso proponemos combinar **predicción con Machine Learning** y una **regla matemática sencilla** en dos pasos:
+1. **Anticiparse 15 minutos con Machine Learning:** Con el conteo recién cerrado, el comportamiento de la última media hora, la velocidad de los vehículos y la hora del día, un modelo predice cuánta carga vehicular va a llegar a cada avenida en los próximos 15 minutos.
+2. **Repartir la luz verde antes del atasco:** Esa predicción pasa directo a una fórmula simple que calcula cuántos segundos de verde darle a Javier Prado y cuántos a Aviación, manteniendo sincronizados ambos lados del puente. Así el semáforo se prepara antes de que llegue el pico de tráfico.
+
+Para construir y probar todo esto usamos el simulador vehicular **SUMO**, que cumple un rol mucho más importante que una simple animación visual: primero, a partir de los conteos reales de San Borja, **genera datos detallados de cómo se forman las colas, las paradas de buses y las velocidades** en varios días distintos para entrenar los modelos de *Machine Learning*; y segundo, funciona como un **laboratorio realista** donde podemos probar nuestro semáforo en vivo (viendo cómo cada cambio de luz afecta al tráfico de los minutos siguientes) y comparar bajo exactamente las mismas llegadas de vehículos al semáforo fijo, a un semáforo adaptativo sin ML y a nuestra propuesta con ML.
 
 ### ¿Por qué es útil este enfoque?
-- **No requiere obras ni cierres de vías:** Aprovecha mejor la infraestructura que ya existe.
-- **Es medible en un entorno seguro:** Al construir primero una simulación fiel del cruce en **SUMO** calibrada con aforos reales de San Borja, podemos comparar cara a cara el semáforo actual de tiempos fijos contra nuestra propuesta.
-- **Permite ver cuándo funciona mejor:** Al probar distintos días y horarios, podremos demostrar con números concretos en qué momentos el sistema logra reducciones grandes del tiempo de espera (por ejemplo, en horarios muy desbalanceados como un viernes por la noche) y en qué momentos la mejora es más moderada (cuando todas las avenidas están igual de llenas).
+- **Es viable y de bajo costo adicional:** Aprovecha las pistas actuales sin obras ni cierres, y solo requiere conteos cada 15 minutos en los accesos del cruce. Una vez disponible esa información básica, correr el modelo predictivo toma milisegundos en una computadora común y no pide sensores extra.
+- **Es claro y seguro para el tránsito:** En lugar de dejar las luces en manos de una *caja negra* difícil de explicar, el *Machine Learning* solo estima cuántos vehículos vienen, mientras que una fórmula matemática transparente decide los segundos de verde respetando siempre los mínimos peatonales y la coordinación del puente.
+- **Demuestra con honestidad cuánto aporta el Machine Learning:** Al comparar en **SUMO** tres escenarios idénticos (*Tiempo Fijo*, *Adaptativo sin ML* y *Adaptativo con ML*), podemos medir con cifras exactas cuánto ahorro logra la regla adaptativa por sí sola y cuánto beneficio adicional aporta realmente la predicción.
+- **Se valida en un entorno seguro y replicable:** Simular el cruce con sus paraderos del Corredor Rojo, las rampas del túnel y días atípicos permite medir ahorros reales en tiempo de espera, combustible y $\text{CO}_2$ sin afectar a los conductores, dejando una base replicable a otros cruces de Javier Prado.
 """)
 
     # =========================================================================
@@ -84,13 +90,13 @@ En lugar de intentar programar reglas complicadas a mano o usar modelos de intel
 ## 3. Objetivos
 
 ### 3.1. Objetivo General
-Diseñar y probar en simulación un sistema basado en *Machine Learning* que prediga con anticipación la carga vehicular que llegará a cada acceso del cruce **Av. Javier Prado Este con Av. Aviación (San Borja)** y ajuste automáticamente la duración de la luz verde, con el fin de reducir los tiempos de espera y mejorar el flujo vehicular frente a un semáforo convencional de tiempos fijos.
+Diseñar y probar en simulación un sistema basado en *Machine Learning* que prediga con **15 minutos de anticipación** la carga vehicular que llegará a cada acceso del cruce **Av. Javier Prado Este con Av. Aviación (San Borja)** y ajuste la luz verde mediante una regla proporcional, buscando reducir los tiempos de espera y las emisiones tanto frente al semáforo actual de tiempos fijos como frente a un semáforo adaptativo sin predicción.
 
 ### 3.2. Objetivos Específicos
-1. **Construir la línea base real del cruce:** Recopilar y procesar los conteos reales de vehículos de San Borja para modelar en el simulador **SUMO** cómo se comporta hoy la intersección *Javier Prado con Aviación* bajo semáforos de tiempos fijos.
-2. **Predecir la congestión a corto plazo con Machine Learning:** Preparar la base de datos bajo la metodología **CRISP-DM** y entrenar comparativamente modelos vistos en clase (**Redes Neuronales MLP, SVM, Árboles de Decisión, Random Forest y KNN**) para elegir el que mejor prediga la carga vehicular de los próximos minutos.
-3. **Formular una regla simple para repartir la luz verde:** Definir una fórmula clara que convierta la carga predicha de cada avenida en segundos de luz verde, ponderando por tipo de vehículo (buses, camiones, autos y motos) y respetando tiempos mínimos de seguridad.
-4. **Evaluar la mejora frente al tiempo fijo en distintos horarios y días:** Comparar mediante múltiples simulaciones repetidas el desempeño del sistema propuesto contra el semáforo de tiempos fijos en diferentes días y franjas horarias, cuantificando la reducción en tiempo de espera, la mejora en flujo vehicular y el beneficio en emisiones y ahorro de tiempo.
+1. **Reconstruir el comportamiento real del cruce en SUMO:** Procesar los conteos de vehículos levantados en San Borja y completar los tramos intermedios del día (`06:30–20:00`) para simular en **SUMO** una jornada continua realista del cruce *Javier Prado con Aviación* bajo el semáforo actual de tiempos fijos.
+2. **Predecir la carga vehicular de los próximos 15 minutos:** Preparar el conjunto de datos siguiendo la metodología **CRISP-DM** y comparar distintos modelos de *Machine Learning* (**SVR, HistGradientBoosting/LightGBM, Random Forest, Redes Neuronales MLP, Árboles de Decisión y KNN**) para identificar cuáles predicen mejor la carga vehicular del siguiente bloque de 15 minutos.
+3. **Definir una regla sencilla para repartir la luz verde:** Formular una regla matemática directa que convierta la carga predicha (ponderada por tipo de vehículo en UCP) en segundos de luz verde sincronizados para ambos lados del puente, respetando siempre tiempos mínimos de seguridad.
+4. **Comparar el desempeño en días normales y escenarios atípicos:** Evaluar mediante simulaciones repetidas bajo el mismo tráfico exacto tres configuraciones (**Tiempo Fijo**, **Adaptativo sin ML** y **Adaptativo con ML**), tanto en días comunes como en contingencias reales (desvío del túnel, sobrecarga de buses y eventos masivos), cuantificando el ahorro en tiempo de espera, combustible y emisiones de $\text{CO}_2$.
 """)
 
     # =========================================================================
@@ -107,32 +113,41 @@ En esta sección se presentan únicamente los conceptos necesarios para entender
   *¿Qué es?* Es una medida estándar en ingeniería de tránsito que convierte distintos tipos de vehículos a "autos equivalentes", ya que no ocupan el mismo espacio en la pista ni demoran igual al cruzar un semáforo.  
   *¿Para qué lo usamos?* Para resumir en un solo número la **carga real** de cada avenida:
   $$L_{i,t} = \sum_{k} \alpha_k \cdot N_{i,k,t}$$
-  Por ejemplo, si en 5 minutos llegan 10 autos ($\alpha = 1.0$) y 5 buses ($\alpha = 3.0$), la carga es $10(1.0) + 5(3.0) = 25\text{ UCP}$. Así evitamos tratar igual una avenida llena de buses que una con solo autos o motos.
+  Por ejemplo, si en 15 minutos llegan 30 autos ($\alpha = 1.0$) y 10 buses ($\alpha = 3.0$), la carga es $30(1.0) + 10(3.0) = 60\text{ UCP}$. Así evitamos tratar igual a una avenida llena de buses que a una con solo autos o motos.
+
+- **Reconstrucción de jornada continua (Interpolación PCHIP):**  
+  *¿Qué es?* PCHIP (*Piecewise Cubic Hermite Interpolating Polynomial*) es un método clásico de interpolación para series temporales que une bloques medidos mediante curvas suaves y monótonas, sin generar picos ni rebotes artificiales.  
+  *¿Para qué lo usamos?* Como los conteos de campo se levantaron en tres franjas de 3 horas (mañana, mediodía y tarde/noche), usamos PCHIP para estimar los dos tramos valle intermedios (`09:30–12:00` y `15:00–17:00`) manteniendo intactos los 72 registros originales, y así simular una jornada continua realista de `13.5 horas` (`06:30–20:00`).
 
 - **Microsimulación vehicular en SUMO y llegadas aleatorias (Proceso de Poisson):**  
-  *¿Qué es?* **SUMO** (*Simulation of Urban MObility*) es un simulador donde cada vehículo se modela de forma individual (acelera, frena en los semáforos, para en los paraderos y forma colas reales). Como en la vida real los carros no llegan con reloj cada $X$ segundos exactos, modelamos sus llegadas con un **proceso de Poisson** (el tiempo entre un vehículo y el siguiente varía al azar según una distribución exponencial).  
-  *¿Para qué lo usamos?* Primero, para probar nuestro sistema sin alterar el tránsito real de San Borja. Segundo, para generar varios "días" distintos con el mismo promedio real de vehículos, pero con ráfagas y variaciones aleatorias en cada corrida (semilla), lo cual es indispensable para entrenar y validar modelos de *Machine Learning*.
+  *¿Qué es?* **SUMO** (*Simulation of Urban MObility*) es un simulador donde cada vehículo se modela de forma individual (acelera, frena en los semáforos, para en los paraderos y forma colas reales). Como en la vida real los carros no llegan con reloj cada $X$ segundos exactos, modelamos sus llegadas con un **proceso de Poisson**, donde el tiempo entre un vehículo y el siguiente varía al azar según una distribución exponencial.  
+  *¿Para qué lo usamos?* Primero, para generar una base de datos rica y realista (con colas, velocidades y tiempos de parada) sobre varios días aleatorios que permita entrenar los modelos de *Machine Learning*. Segundo, para probar el semáforo en lazo cerrado y comparar cara a cara el rendimiento de cada estrategia bajo exactamente las mismas llegadas de vehículos.
 
-- **Regla proporcional de asignación de luz verde:**  
-  *¿Qué es?* Es una fórmula directa que divide el tiempo disponible de luz verde ($G_{\text{total}}$) de cada ciclo semafórico en dos partes: primero asegura un **mínimo de seguridad** ($g_{\min}$) para cada avenida (así ningún sentido queda atrapado indefinidamente en rojo), y luego reparte los segundos sobrantes en proporción a la carga predicha ($\hat{L}_{i,t+1}$) de cada acceso:
-  $$g_i = g_{\min} + \left(G_{\text{total}} - \sum_{j} g_{\min}\right) \cdot \frac{\hat{L}_{i,t+1}}{\sum_{j} \hat{L}_{j,t+1}}$$
-  *¿Para qué lo usamos?* Porque conecta directamente la predicción del modelo de *Machine Learning* con la decisión del semáforo de una forma transparente, rápida y fácil de sustentar.
+- **Regla proporcional sincronizada de asignación de luz verde:**  
+  *¿Qué es?* Es la fórmula matemática que convierte las predicciones de carga UCP de los próximos 15 minutos en segundos concretos de luz verde para **Av. Javier Prado** y **Av. Aviación**, manteniendo ambos semáforos del puente (`J_IZQ` y `J_DER`) exactamente con el mismo ciclo para evitar bloqueos en el tramo intermedio. Funciona en tres pasos simples:
+  1. **Elegir el largo del ciclo ($C$, entre `52 s` y `94 s`):** según la carga total esperada en el cruce. Si hay poco tráfico, el ciclo es corto (`52 s` a `72 s`) para que nadie espere demasiado; si el cruce está congestionado, el ciclo se amplía (`72 s` a `94 s`) para aprovechar mejor cada fase verde y perder menos tiempo en cambios de luz.
+  2. **Separar la luz amarilla y asegurar el mínimo peatonal:** al ciclo elegido se le restan `6 s` de luz amarilla (`3 s` por cada eje), quedando el tiempo útil de luz verde $G_{\text{útil}} = C - 6$. Además, cada avenida tiene garantizado un **mínimo de seguridad** de $g_{\min} = 18\text{ s}$ para proteger el cruce de peatones y evitar que algún sentido quede atrapado.
+  3. **Repartir el verde en proporción a la carga crítica de cada eje:** tomamos el sentido más cargado de Javier Prado ($D_{\text{JP}} = \max(\hat{L}_{\text{JP baja}}, \hat{L}_{\text{JP sube}})$) y el sentido más cargado de Aviación ($D_{\text{Avi}} = \max(\hat{L}_{\text{Avi izq}}, \hat{L}_{\text{Avi der}})$), y repartimos $G_{\text{útil}}$ de forma proporcional respetando el piso y techo de seguridad:
+  $$g_{\text{JP}} = \text{clip}\!\left(G_{\text{útil}} \cdot \frac{D_{\text{JP}}}{D_{\text{JP}} + D_{\text{Avi}}},\; g_{\min},\; G_{\text{útil}} - g_{\min}\right), \qquad g_{\text{Avi}} = G_{\text{útil}} - g_{\text{JP}}$$
+  *Ejemplo práctico:* supongamos que por el volumen predicho el ciclo dura **80 segundos**. Al descontar `6 s` de amarillo quedan **74 segundos de verde útil** para repartir, con al menos `18 s` asegurados por avenida. Si el modelo predice que Javier Prado recibirá el doble de carga que Aviación (por ejemplo `240 UCP` frente a `120 UCP`), Javier Prado recibe dos tercios del verde útil (`49 s`) y Aviación el tercio restante (`25 s`). Si el desbalance fuera aún mayor (por ejemplo `5 a 1`), la proporción pura daría `12 s` a Aviación, pero la regla de seguridad automáticamente le reserva sus `18 s` mínimos y le entrega los `56 s` restantes a Javier Prado.  
+  *¿Para qué lo usamos?* Porque conecta la predicción del modelo de *Machine Learning* con el semáforo mediante una regla limpia, transparente y sin constantes arbitrarias, permitiendo además evaluar exactamente la misma fórmula con y sin ML.
 
 ### 4.2. Metodología y técnicas de Machine Learning
 
 - **Metodología CRISP-DM:**  
-  Es el estándar de trabajo que ordena el proyecto en cuatro etapas claras: (1) comprender el problema y los datos reales, (2) limpiar y preparar las variables, (3) entrenar y evaluar los modelos predictivos, y (4) desplegar el mejor modelo en la simulación.
+  Es el estándar de trabajo que ordena el proyecto en cuatro etapas claras: (1) comprender el problema y los datos reales, (2) limpiar y preparar las variables, (3) entrenar y evaluar los modelos predictivos, y (4) desplegar y validar el mejor enfoque en la simulación.
 
 - **Modelos supervisados de Machine Learning (regresión):**  
-  Dado que nuestro objetivo es predecir un valor numérico continuo —la carga vehicular ponderada (en UCP) del siguiente intervalo— a partir de variables de horario, conteos previos y estado actual del carril, entrenaremos y compararemos varios modelos vistos en clase para no depender de una sola técnica:
-  - **Red Neuronal Artificial (MLP – Perceptrón Multicapa):** Aprende relaciones no lineales entre el horario, el tráfico de los minutos anteriores y la congestión que se avecina.
-  - **Máquinas de Vectores de Soporte para Regresión (SVR):** Busca una función de predicción estable que generalice bien sin sobreajustarse a pequeñas variaciones.
-  - **Árboles de Decisión y Random Forest:** Construyen reglas fáciles de interpretar a partir de los datos; *Random Forest* combina muchos árboles en paralelo para lograr predicciones más estables y precisas.
+  Como nuestro objetivo es predecir un valor numérico continuo (la carga vehicular en UCP del siguiente bloque de 15 minutos) a partir del horario, los conteos previos y el estado actual del cruce, entrenamos y comparamos seis algoritmos representativos:
+  - **Máquinas de Vectores de Soporte para Regresión (SVR):** Busca una curva de predicción suave y estable que generaliza bien ante cambios fuertes de tráfico sin sobreajustarse.
+  - **Gradient Boosting por Histogramas (`HistGradientBoosting`, familia LightGBM):** Construye árboles de forma secuencial corrigiendo los errores previos mediante histogramas de alta velocidad; es una referencia actual en datos tabulares por su precisión y rapidez.
+  - **Red Neuronal Artificial (MLP, Perceptrón Multicapa):** Aprende relaciones no lineales entre el horario, el historial reciente y la carga que se aproxima.
+  - **Árboles de Decisión y Random Forest:** Construyen reglas fáciles de interpretar; *Random Forest* promedia múltiples árboles en paralelo para reducir la varianza y ganar estabilidad.
   - **K-Vecinos Más Cercanos (KNN):** Estima la carga futura buscando en el historial los momentos más parecidos al estado actual del cruce.
 
 - **Criterios de evaluación:**  
-  - Para comparar qué modelo predice mejor el tráfico: **MAE** (error promedio en unidades UCP), **RMSE** (que castiga más los errores grandes) y **$R^2$** (porcentaje de variación del tráfico explicado por el modelo). Además, se respeta el orden temporal al separar entrenamiento y prueba para no "hacer trampa" usando datos del futuro.
-  - Para comprobar si el semáforo adaptativo realmente le gana al semáforo de tiempos fijos: se ejecutan **10 simulaciones repetidas** bajo exactamente las mismas llegadas de vehículos y se aplica una **prueba estadística pareada** (*t-test* pareado o *Wilcoxon*), verificando que la mejora en tiempo de espera es estadísticamente significativa y no producto del azar.
+  - **Evaluación predictiva (offline):** Comparamos los seis modelos usando **MAE** (error promedio en UCP), **RMSE** (que penaliza más los errores grandes) y **$R^2$** (porcentaje de variación explicado), separando corridas completas de entrenamiento y prueba (`GroupKFold`) para evitar fugas de datos. Además, los modelos se entrenan únicamente con días normales y se prueban también en escenarios atípicos nunca vistos.
+  - **Evaluación en simulación (online en SUMO):** Los mejores modelos compiten en corridas repetidas de jornada completa (`13.5 horas` por simulación) bajo exactamente las mismas llegadas aleatorias frente a dos líneas base: el **semáforo de Tiempo Fijo** y el **semáforo Adaptativo sin ML (reactivo)**. Sobre las diferencias pareadas se aplican pruebas estadísticas (*t-test* pareado y *Wilcoxon*) para comprobar que las mejoras en espera y emisiones son reales y no producto del azar.
 """)
 
     # =========================================================================
@@ -519,7 +534,7 @@ muestra_head
 """)
 
     code(r"""
-# Carga de resultados del entrenamiento ML (5 modelos del curso vs. Persistencia)
+# Carga de resultados del entrenamiento ML (6 modelos: 5 del curso + HistGradientBoosting vs. Persistencia)
 if REENTRENAR_ML or not csv_res_ml.exists():
     df_res_ml, df_imp_ml, df_pred_ml, _ = entrenar_y_comparar_modelos(df_ds_ml, RAIZ / "data", RAIZ / "models")
 else:
@@ -527,7 +542,7 @@ else:
     df_imp_ml = pd.read_csv(csv_imp_ml)
     df_pred_ml = pd.read_csv(csv_pred_ml)
 
-# Tabla 4: Comparativa de los 5 modelos ML del curso vs. Línea Base ingenua (Persistencia)
+# Tabla 4: Comparativa de los 6 modelos ML vs. Línea Base ingenua (Persistencia)
 tabla4 = df_res_ml[[
     "Modelo", "MAE_Test", "RMSE_Test", "R2_Test", "MAPE_Test_pct", "MAE_Estres", "R2_Estres"
 ]].rename(columns={
@@ -546,17 +561,20 @@ tabla4
     code(r"""
 # Figura 3: Comparación de error (MAE) en Prueba Estándar vs. Estrés y variables más influyentes
 NOMBRES_VAR = {
-    "cola_detenidos_med": "Autos detenidos en cola",
-    "upstream_jp_ucp": "Carga UCP aguas arriba (JP)",
-    "carga_ucp_lag2": "Carga UCP (hace 10 min)",
+    "carga_ucp": "Carga UCP actual",
     "ucp_media_15m": "Promedio UCP (últimos 15 min)",
+    "upstream_jp_ucp": "Carga UCP aguas arriba (JP)",
+    "cola_detenidos_med": "Autos detenidos en cola",
+    "carga_ucp_lag2": "Carga UCP (hace 10 min)",
+    "carga_ucp_lag1": "Carga UCP (hace 5 min)",
+    "hora_sin": "Hora del día (ciclo seno)",
+    "hora_cos": "Hora del día (ciclo coseno)",
     "ocupacion_pct": "Ocupación de pista (%)",
     "vel_media_kmh": "Velocidad promedio (km/h)",
-    "carga_ucp": "Carga UCP actual",
     "n_total": "Total vehículos actuales",
 }
 
-fig, axes = plt.subplots(1, 2, figsize=(14.2, 4.5))
+fig, axes = plt.subplots(1, 2, figsize=(14.4, 4.7))
 
 # Panel izquierdo: MAE Prueba Estándar vs. Prueba de Estrés
 df_plot = df_res_ml.iloc[::-1].reset_index(drop=True)
@@ -571,10 +589,10 @@ for bar in list(b1) + list(b2):
                  f"{bar.get_width():.1f}", va="center", fontsize=8, fontweight="bold")
 
 axes[0].set_yticks(y_pos)
-axes[0].set_yticklabels(df_plot["Modelo"], fontsize=8.8)
+axes[0].set_yticklabels(df_plot["Modelo"], fontsize=8.6)
 axes[0].set_xlabel("Error promedio absoluto — MAE (UCP, menor es mejor)")
 axes[0].set_xlim(0, df_plot[["MAE_Test", "MAE_Estres"]].values.max() * 1.16)
-axes[0].set_title("A. Precisión de los 5 modelos vs. Persistencia", fontweight="bold")
+axes[0].set_title("A. Precisión de los 6 modelos vs. Persistencia", fontweight="bold")
 axes[0].legend(fontsize=8, loc="lower right", frameon=True)
 
 # Panel derecho: Top 6 variables más influyentes (Importancia por Permutación del modelo ganador)
@@ -587,7 +605,7 @@ for bar in bars_imp:
 
 axes[1].set_xlabel("Aumento del error MAE si se altera la variable (UCP)")
 axes[1].set_xlim(0, top6["importancia_mae"].max() * 1.25)
-axes[1].set_title("B. ¿Qué señales usa realmente el modelo ganador (SVR)?", fontweight="bold")
+axes[1].set_title("B. ¿Qué señales usa realmente el modelo ganador (HistGradientBoosting)?", fontweight="bold")
 
 fig.suptitle("Figura 3. Evaluación comparativa de modelos de Machine Learning e importancia de sensores",
              fontsize=11.5, fontweight="bold")
@@ -596,7 +614,7 @@ plt.show()
 """)
 
     code(r"""
-# Figura 4: Capacidad predictiva del modelo ganador (SVR) en tráfico cotidiano y en el desvío del túnel
+# Figura 4: Capacidad predictiva del modelo ganador (HistGradientBoosting) en tráfico cotidiano y desvío del túnel
 df_p_std = df_pred_ml[df_pred_ml["split"] == "Test_Estandar"]
 df_p_tun = df_pred_ml[
     (df_pred_ml["escenario"] == "Estres_Tunel")
@@ -604,18 +622,20 @@ df_p_tun = df_pred_ml[
     & (df_pred_ml["acceso"] == "JP_BAJA_EO")
 ].sort_values("inicio_s")
 
+ganador_row = df_res_ml[df_res_ml["Modelo"] != "Línea Base (Persistencia t+1 = t)"].iloc[0]
+nombre_gan = ganador_row["Modelo"]
+
 fig, axes = plt.subplots(1, 2, figsize=(14.0, 4.3))
 
 # Panel izquierdo: Dispersión Real vs. Predicción en Prueba Estándar
 axes[0].scatter(df_p_std["carga_ucp_t1"], df_p_std["pred_ganador"], alpha=0.28, s=14, color="#4e79a7", edgecolors="none")
 lim_max = max(df_p_std["carga_ucp_t1"].max(), df_p_std["pred_ganador"].max()) * 1.04
 axes[0].plot([0, lim_max], [0, lim_max], "--", color="#e15759", lw=1.6, label="Predicción perfecta (y = x)")
-r2_val = df_res_ml.loc[df_res_ml["Modelo"] == "SVR (RBF)", "R2_Test"].values[0]
-mae_val = df_res_ml.loc[df_res_ml["Modelo"] == "SVR (RBF)", "MAE_Test"].values[0]
-axes[0].text(12, lim_max * 0.87, f"SVR (RBF)\nR² = {r2_val:.3f}\nMAE = {mae_val:.2f} UCP",
-             bbox=dict(boxstyle="round,pad=0.4", facecolor="white", alpha=0.9, edgecolor="#cccccc"), fontsize=8.8)
+axes[0].text(12, lim_max * 0.85,
+             f"{nombre_gan}\nR² = {ganador_row['R2_Test']:.3f}\nMAE = {ganador_row['MAE_Test']:.2f} UCP",
+             bbox=dict(boxstyle="round,pad=0.4", facecolor="white", alpha=0.9, edgecolor="#cccccc"), fontsize=8.5)
 axes[0].set_xlabel("Carga UCP real en los próximos 5 min")
-axes[0].set_ylabel("Carga UCP predicha por SVR")
+axes[0].set_ylabel("Carga UCP predicha por HistGradientBoosting")
 axes[0].set_title("A. Ajuste global en Prueba Estándar (2,376 ventanas)", fontweight="bold")
 axes[0].legend(fontsize=8.2, loc="lower right", frameon=True)
 
@@ -623,7 +643,7 @@ axes[0].legend(fontsize=8.2, loc="lower right", frameon=True)
 axes[1].axvspan(7, 25, color="#ffebcc", alpha=0.75, label="Ventana del desvío del túnel (07:15–08:45)")
 idx_t = np.arange(len(df_p_tun))
 axes[1].plot(idx_t, df_p_tun["carga_ucp_t1"].values, "-o", color="#222222", lw=1.8, ms=3.5, label="Carga UCP real (t + 5 min)")
-axes[1].plot(idx_t, df_p_tun["pred_ganador"].values, "--s", color="#e15759", lw=1.8, ms=3.2, label="Predicción SVR (sin ver este escenario)")
+axes[1].plot(idx_t, df_p_tun["pred_ganador"].values, "--s", color="#e15759", lw=1.8, ms=3.2, label="Predicción HistGradientBoosting (nunca visto)")
 paso_etq = max(1, len(df_p_tun) // 7)
 axes[1].set_xticks(idx_t[::paso_etq])
 axes[1].set_xticklabels(df_p_tun["hora_reloj"].values[::paso_etq], fontsize=8.5)
@@ -632,7 +652,7 @@ axes[1].set_ylabel("Carga (UCP cada 5 min)")
 axes[1].set_title("B. Reacción del modelo ante un desvío inesperado del túnel", fontweight="bold")
 axes[1].legend(fontsize=7.8, loc="lower right", frameon=True)
 
-fig.suptitle("Figura 4. Precisión del modelo ganador (SVR) en condiciones cotidianas y ante un imprevisto",
+fig.suptitle("Figura 4. Precisión del modelo ganador (HistGradientBoosting) en tráfico cotidiano y ante un imprevisto",
              fontsize=11.5, fontweight="bold")
 plt.tight_layout()
 plt.show()
@@ -640,10 +660,10 @@ plt.show()
 
     md(r"""
 **Principales hallazgos del modelado predictivo (Tablas 3–4 y Figuras 3–4):**
-1. **Todos los modelos superan a la Persistencia:** Suponer que el tránsito no cambiará en los próximos 5 minutos produce un error promedio de `14.38 UCP` (`R² = 0.855`), mientras que los cinco modelos de *Machine Learning* reducen ese error en semillas nunca vistas.
-2. **Modelo ganador — SVR (RBF):** Logra el menor error en la Prueba Estándar (**`MAE = 11.64 UCP`**, **`RMSE = 15.05`**, **`R² = 0.9024`**, un **19.1%** menos error que la persistencia), con empate técnico muy cercano frente a **Random Forest** (`MAE = 11.80`, `R² = 0.9000`) y **MLP** (`MAE = 12.01`, `R² = 0.8965`).
-3. **Comportamiento ante imprevistos (Prueba de Estrés):** En el *Desvío del Túnel* y la *Sobrecarga de Buses* (escenarios nunca vistos en entrenamiento), **SVR**, **Random Forest** y **MLP** mantienen buena precisión (`R² = 0.77–0.79`), mientras **KNN** (`15.86 UCP`) y el **Árbol de Decisión** individual (`16.10 UCP`) se degradan al salir de los patrones habituales.
-4. **Por qué generaliza:** Como muestra la Figura 3B, el modelo se apoya sobre todo en señales físicas —**autos detenidos en cola** y **carga UCP acercándose aguas arriba**— en vez de memorizar el reloj. Por su precisión y velocidad de inferencia (`< 1 ms`), elegimos **SVR (RBF)** para alimentar al controlador semafórico.
+1. **Todos los modelos superan a la Persistencia:** Suponer que el tránsito no cambiará en los próximos 5 minutos produce un error promedio de `14.38 UCP` (`R² = 0.855`), mientras que los seis modelos de *Machine Learning* reducen ese error en semillas nunca vistas.
+2. **Modelo ganador absoluto — `HistGradientBoosting` (familia LightGBM):** Obtiene el mejor desempeño tanto en la Prueba Estándar (**`MAE = 11.31 UCP`**, **`RMSE = 14.52`**, **`R² = 0.9091`**, **`MAPE = 10.08%`** — un **21.3%** menos error que la persistencia, prácticamente pegado al techo teórico irreducible del ruido de Poisson de `R² ≈ 0.912`) como en la **Prueba de Estrés** (**`MAE = 12.73 UCP`**, **`R² = 0.8015`**).
+3. **Comparativa frente a los 5 algoritmos clásicos del curso:** Detrás de `HistGradientBoosting` destacan **SVR (RBF)** (`MAE = 11.64`, `R² = 0.9024`), **Random Forest** (`11.80`, `R² = 0.9000`) y **MLP** (`12.01`, `R² = 0.8965`), mientras **KNN** (`15.86 UCP` en estrés) y el **Árbol de Decisión** individual (`16.10 UCP` en estrés) se degradan al enfrentar eventos fuera de lo habitual. En el *Desvío del Túnel*, `HistGradientBoosting` marca **`MAE = 11.55 UCP`**, superando con holgura a todos los competidores.
+4. **Por qué generaliza y por qué lo elegimos:** Como muestra la Figura 3B, el modelo combina la **carga UCP actual** (`+10.9 UCP`), el **promedio de los últimos 15 min** (`+7.7 UCP`), la **carga acercándose aguas arriba** (`+1.9 UCP`) y los **autos detenidos en cola** (`+1.6 UCP`), evitando memorizar simplemente el reloj. Al pesar menos de `800 KB`, inferir en pocos milisegundos (`< 10 ms` por ciclo de 5 min) y ganar en ambos bancos de prueba, queda seleccionado como el predictor oficial del controlador semafórico.
 
 ---
 

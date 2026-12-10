@@ -9,7 +9,9 @@ Movimientos registrados (intervalos de 15 minutos):
 """
 
 from pathlib import Path
+import numpy as np
 import pandas as pd
+from scipy.interpolate import PchipInterpolator
 
 
 # Columnas: (inicio, fin, periodo, AU, CR, MI, OM, CA, MTL, BI, OTRO)
@@ -110,9 +112,28 @@ UCP_FACTORS = {
     "OTRO": 0.50,
 }
 
+VEH_COLS = ["AU", "CR", "MI", "OM", "CA", "MTL", "BI", "OTRO"]
+
+
+def _minuto_a_hhmm(minuto: int) -> str:
+    return f"{minuto // 60:02d}:{minuto % 60:02d}"
+
+
+def _clasificar_franja(minuto: int) -> str:
+    if minuto < 9 * 60 + 30:
+        return "manana"
+    if minuto < 12 * 60:
+        return "valle_manana"
+    if minuto < 15 * 60:
+        return "mediodia"
+    if minuto < 17 * 60:
+        return "valle_tarde"
+    return "tarde_noche"
+
 
 def construir_dataframe_aforo() -> pd.DataFrame:
-    cols = ["hora_inicio", "hora_fin", "periodo", "AU", "CR", "MI", "OM", "CA", "MTL", "BI", "OTRO"]
+    """Construye los 72 registros oficiales medidos en campo (Anexo 2 — 9 horas aforadas)."""
+    cols = ["hora_inicio", "hora_fin", "periodo"] + VEH_COLS
     df1 = pd.DataFrame(MOV1_RAW, columns=cols)
     df1.insert(0, "movimiento", "MOV1_AUXILIAR_JP_EO")
 
@@ -123,13 +144,62 @@ def construir_dataframe_aforo() -> pd.DataFrame:
     df.insert(0, "fecha", "2025-12-18")
     df.insert(1, "dia_semana", "Jueves")
 
-    veh_cols = ["AU", "CR", "MI", "OM", "CA", "MTL", "BI", "OTRO"]
-    df["total_15min"] = df[veh_cols].sum(axis=1)
+    df["total_15min"] = df[VEH_COLS].sum(axis=1)
     df["ucp_15min"] = sum(df[c] * w for c, w in UCP_FACTORS.items()).round(2)
-
-    # Minuto del día al inicio del intervalo (útil para curvas y series temporales)
     df["minuto_dia"] = df["hora_inicio"].apply(lambda s: int(s.split(":")[0]) * 60 + int(s.split(":")[1]))
+    df["fuente_dato"] = "aforo_oficial"
     return df
+
+
+def construir_dataframe_dia_continuo() -> pd.DataFrame:
+    """
+    Reconstruye la jornada continua de 13.5 horas (06:30 a 20:00, 54 intervalos de 15 min por movimiento)
+    imputando las dos franjas valle sin medición oficial (09:30–12:00 y 15:00–17:00) mediante
+    interpolación cúbica de Hermite monótona a tramos (PCHIP — Fritsch & Carlson, 1980).
+
+    Propiedades garantizadas:
+      - Conserva al 100% exacto los 72 registros oficiales del Anexo 2 (fuente_dato = 'aforo_oficial').
+      - No produce sobreimpulsos artificiales ni conteos negativos en los valles (fuente_dato = 'imputado_pchip').
+    """
+    df_of = construir_dataframe_aforo()
+    grilla_min = np.arange(6 * 60 + 30, 20 * 60, 15, dtype=int)  # 54 bloques de 15 min (06:30..19:45)
+
+    partes = []
+    for mov in ["MOV1_AUXILIAR_JP_EO", "MOV2_TUNEL_JP_EO"]:
+        sub = df_of[df_of["movimiento"] == mov].sort_values("minuto_dia").reset_index(drop=True)
+        x_obs = sub["minuto_dia"].values.astype(float)
+        obs_set = set(sub["minuto_dia"].tolist())
+
+        # Interpolar cada clase vehicular por separado usando PCHIP (preserva forma y no negatividad)
+        interp_cols = {}
+        for col in VEH_COLS:
+            y_obs = sub[col].values.astype(float)
+            pchip = PchipInterpolator(x_obs, y_obs)
+            y_full = np.clip(np.rint(pchip(grilla_min)), 0, None).astype(int)
+            interp_cols[col] = y_full
+
+        df_mov = pd.DataFrame({
+            "fecha": "2025-12-18",
+            "dia_semana": "Jueves",
+            "movimiento": mov,
+            "hora_inicio": [_minuto_a_hhmm(int(m)) for m in grilla_min],
+            "hora_fin": [_minuto_a_hhmm(int(m) + 15) for m in grilla_min],
+            "periodo": [_clasificar_franja(int(m)) for m in grilla_min],
+            **interp_cols,
+            "minuto_dia": grilla_min,
+            "fuente_dato": ["aforo_oficial" if int(m) in obs_set else "imputado_pchip" for m in grilla_min],
+        })
+        df_mov["total_15min"] = df_mov[VEH_COLS].sum(axis=1)
+        df_mov["ucp_15min"] = sum(df_mov[c] * w for c, w in UCP_FACTORS.items()).round(2)
+
+        # Reordenar columnas igual que el aforo oficial
+        orden = [
+            "fecha", "dia_semana", "movimiento", "hora_inicio", "hora_fin", "periodo",
+            *VEH_COLS, "total_15min", "ucp_15min", "minuto_dia", "fuente_dato",
+        ]
+        partes.append(df_mov[orden])
+
+    return pd.concat(partes, ignore_index=True)
 
 
 def validar_contra_anexo2(df: pd.DataFrame) -> None:
@@ -154,8 +224,31 @@ def exportar_csv(ruta_salida: Path) -> pd.DataFrame:
     return df
 
 
+def exportar_dia_continuo_csv(ruta_salida: Path) -> pd.DataFrame:
+    df = construir_dataframe_dia_continuo()
+    validar_contra_anexo2(df)
+    # Verificar 0 nulos, 0 negativos y continuidad exacta cada 15 min
+    assert int(df.isna().sum().sum()) == 0
+    assert int((df[VEH_COLS] < 0).sum().sum()) == 0
+    assert len(df) == 108  # 54 intervalos x 2 movimientos
+    ruta_salida.parent.mkdir(parents=True, exist_ok=True)
+    df.to_csv(ruta_salida, index=False, encoding="utf-8")
+    return df
+
+
 if __name__ == "__main__":
     raiz = Path(__file__).resolve().parents[1]
-    csv_path = raiz / "data" / "aforo_oficial_san_borja_15min.csv"
-    df_out = exportar_csv(csv_path)
-    print(f"CSV oficial generado y validado: {csv_path} ({len(df_out)} filas)")
+    csv_of = raiz / "data" / "aforo_oficial_san_borja_15min.csv"
+    csv_cont = raiz / "data" / "aforo_dia_continuo_15min.csv"
+    df_of = exportar_csv(csv_of)
+    df_cont = exportar_dia_continuo_csv(csv_cont)
+    print(f"CSV oficial generado y validado:      {csv_of} ({len(df_of)} filas)")
+    print(f"CSV día continuo (PCHIP) validado:    {csv_cont} ({len(df_cont)} filas)")
+    m1 = df_cont[df_cont["movimiento"] == "MOV1_AUXILIAR_JP_EO"]
+    print("\nResumen por franja (Javier Prado Auxiliar E->O — 06:30 a 20:00):")
+    print(
+        m1.groupby(["periodo", "fuente_dato"], sort=False)
+        .agg(bloques_15m=("hora_inicio", "count"), veh_prom_15m=("total_15min", "mean"), ucp_prom_15m=("ucp_15min", "mean"))
+        .round(1)
+        .to_string()
+    )

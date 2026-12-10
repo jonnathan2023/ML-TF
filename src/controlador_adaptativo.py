@@ -38,52 +38,53 @@ def calcular_tiempos_semaforo(
     colas_act: dict[str, float] | None = None,
     g_min: int = 18,
     amarillo: int = 3,
-    k_cola: float = 6.0,
+    k_cola: float = 0.0,
+    ventana_s: int = 900,
 ) -> dict[str, tuple[int, int, int]]:
     """
     Calcula las duraciones coordinadas (ciclo_s, verde_avi_s, verde_jp_s) para J_IZQ y J_DER
-    combinando la carga UCP predicha por el modelo SVR con la presión de cola remanente.
+    exclusivamente a partir de la carga UCP esperada en el siguiente bloque temporal.
 
-    Regla fundamentada en 3 pasos claros:
-      1) Demanda efectiva por acceso (Predicción SVR + Cola remanente en los 500 m de acceso):
-            D_i = L_hat_i(t+1) + k_cola * Q_i(t)
-         Sumar la cola detenida Q_i(t) corrige un efecto físico real: cuando una avenida se
-         congestiona, el flujo que logra pasar el sensor se estanca, pero la cola acumulada
-         evidencia la demanda insatisfecha que requiere prioridad inmediata.
+    Regla fundamentada en 3 pasos claros (Webster proporcional sincronizado):
+      1) Carga crítica por eje (solo a partir de la carga UCP esperada, sin depender de colas pasadas):
+            D_eje_JP  = max(L_hat(JP_BAJA_EO), L_hat(JP_SUBE_OE))
+            D_eje_AVI = max(L_hat(AVI_IZQ_OE), L_hat(AVI_DER_EO))
+         (Si k_cola > 0 se puede activar opcionalmente una corrección por cola residual.)
       2) Ciclo adaptativo sincronizado C en [52 s, 94 s] (mismo ciclo y fases en J_IZQ y J_DER):
-         - Tráfico ligero / moderado (sin colas críticas): ciclo ágil (52–72 s) que recorta
-           fuertemente las esperas frente a calles despejadas.
-         - Tráfico saturado (carga alta o colas >= 20 autos): ciclo completo (72–94 s) para no
-           perder capacidad en cambios de amarillo y despejar paraderos de buses.
+         La carga total esperada se normaliza a tasa equivalente por 5 min para que los
+         umbrales operen igual en ventanas de 5, 15 o 30 min:
+         - Tráfico ligero / moderado (<= 580 UCP/5m): ciclo ágil (52–72 s) para recortar esperas.
+         - Tráfico congestionado (> 580 UCP/5m): ciclo amplio (72–94 s) para maximizar capacidad.
       3) Reparto proporcional con mínimo de seguridad g_min = 18 s:
-         El verde útil G_total = C - 6 s se reparte proporcionalmente entre el eje Javier Prado
-         y el eje Av. Aviación usando la demanda efectiva crítica (máxima) de cada eje,
-         acotado a [g_min, G_total - g_min] para proteger el cruce peatonal.
+         El verde útil G_total = C - 6 s se reparte proporcionalmente entre Javier Prado
+         y Av. Aviación, acotado a [g_min, G_total - g_min] para proteger el cruce peatonal.
     """
     colas = colas_act or {acc: 0.0 for acc in ACCESOS_CONTROLADOS}
+    escala_5m = 300.0 / float(ventana_s)
 
-    d_jp_baja = max(1.0, float(pred_ucp["JP_BAJA_EO"])) + k_cola * float(colas.get("JP_BAJA_EO", 0.0))
-    d_jp_sube = max(1.0, float(pred_ucp["JP_SUBE_OE"])) + k_cola * float(colas.get("JP_SUBE_OE", 0.0))
-    d_avi_izq = max(1.0, float(pred_ucp["AVI_IZQ_OE"])) + k_cola * float(colas.get("AVI_IZQ_OE", 0.0))
-    d_avi_der = max(1.0, float(pred_ucp["AVI_DER_EO"])) + k_cola * float(colas.get("AVI_DER_EO", 0.0))
+    d_jp_baja = max(1.0, float(pred_ucp["JP_BAJA_EO"])) * escala_5m + k_cola * float(colas.get("JP_BAJA_EO", 0.0))
+    d_jp_sube = max(1.0, float(pred_ucp["JP_SUBE_OE"])) * escala_5m + k_cola * float(colas.get("JP_SUBE_OE", 0.0))
+    d_avi_izq = max(1.0, float(pred_ucp["AVI_IZQ_OE"])) * escala_5m + k_cola * float(colas.get("AVI_IZQ_OE", 0.0))
+    d_avi_der = max(1.0, float(pred_ucp["AVI_DER_EO"])) * escala_5m + k_cola * float(colas.get("AVI_DER_EO", 0.0))
 
     d_eje_jp = max(d_jp_baja, d_jp_sube)
     d_eje_avi = max(d_avi_izq, d_avi_der)
-    l_pred_total = sum(max(1.0, float(pred_ucp[a])) for a in ACCESOS_CONTROLADOS)
-    cola_max = max(float(colas.get(a, 0.0)) for a in ACCESOS_CONTROLADOS)
+    l_pred_total_5m = sum(max(1.0, float(pred_ucp[a])) for a in ACCESOS_CONTROLADOS) * escala_5m
+    cola_max = max(float(colas.get(a, 0.0)) for a in ACCESOS_CONTROLADOS) if k_cola > 0.0 else 0.0
 
-    # 1. Ciclo adaptativo por régimen de congestión (52 s fluido -> 72 s normal -> 94 s saturado)
-    if l_pred_total <= 580.0 and cola_max < 20.0:
-        frac = float(np.clip((l_pred_total - 260.0) / (580.0 - 260.0), 0.0, 1.0))
+    # 1. Ciclo adaptativo por régimen de carga esperada (52 s fluido -> 72 s normal -> 94 s saturado)
+    if l_pred_total_5m <= 580.0 and (k_cola == 0.0 or cola_max < 20.0):
+        frac = float(np.clip((l_pred_total_5m - 260.0) / (580.0 - 260.0), 0.0, 1.0))
         ciclo = int(round((52.0 + 20.0 * frac) / 2.0) * 2)  # [52, 72] s
     else:
-        frac_sat = float(np.clip(max((l_pred_total - 580.0) / 160.0, (cola_max - 20.0) / 20.0), 0.0, 1.0))
+        termino_cola = ((cola_max - 20.0) / 20.0) if k_cola > 0.0 else 0.0
+        frac_sat = float(np.clip(max((l_pred_total_5m - 580.0) / 160.0, termino_cola), 0.0, 1.0))
         ciclo = int(round((72.0 + 22.0 * frac_sat) / 2.0) * 2)  # [72, 94] s
 
     g_total = ciclo - 2 * amarillo
     g_max = g_total - g_min
 
-    # 2. Reparto proporcional por demanda efectiva crítica respetando [g_min, g_max]
+    # 2. Reparto proporcional por demanda crítica esperada respetando [g_min, g_max]
     proporcion_jp = d_eje_jp / (d_eje_jp + d_eje_avi)
     g_jp = int(round(g_total * proporcion_jp))
     g_jp = max(g_min, min(g_max, g_jp))
@@ -125,10 +126,11 @@ def ejecutar_corrida_comparativa(
     escenario: str,
     periodo: str,
     semilla: int,
-    modo_control: str = "fijo",  # "fijo" | "adaptativo_ml"
+    modo_control: str = "fijo",  # "fijo" | "adaptativo_ml" | "adaptativo_reactivo"
     ruta_modelo: Path | None = None,
     modo_reparto: str = "individual_ciclo_comun",
-    ventana_s: int = 300,
+    ventana_s: int = 900,
+    k_cola: float = 0.0,
     limpiar_temp: bool = True,
 ) -> tuple[dict, pd.DataFrame]:
     """
@@ -150,7 +152,9 @@ def ejecutar_corrida_comparativa(
         artefacto = joblib.load(ruta_modelo)
         modelo_pipe = artefacto["pipeline"]
 
-    tag_run = f"eval_{modo_control}_{escenario.lower()}_{periodo}_s{semilla}"
+    import os as _os
+    mod_tag = f"_{ruta_modelo.stem}" if (modo_control == "adaptativo_ml" and ruta_modelo is not None) else ""
+    tag_run = f"eval_{modo_control}{mod_tag}_{escenario.lower()}_{periodo}_s{semilla}_p{_os.getpid()}"
     rou_xml, duracion_s = construir_demanda_desde_aforo(df_aforo, periodo=periodo, dia_semana=escenario)
     rou_name = f"demanda_{tag_run}.rou.xml"
     rou_path = dir_sumo / rou_name
@@ -234,7 +238,12 @@ def ejecutar_corrida_comparativa(
     pendiente_tiempos = None
     fase_prev = conn.trafficlight.getPhase("J_IZQ")
 
-    hora_base_min = {"manana": 6 * 60 + 30, "mediodia": 12 * 60, "tarde_noche": 17 * 60}[periodo]
+    hora_base_min = {
+        "dia_completo": 6 * 60 + 30,
+        "manana": 6 * 60 + 30,
+        "mediodia": 12 * 60,
+        "tarde_noche": 17 * 60,
+    }[periodo]
 
     try:
         for step in range(1, duracion_s + 1):
@@ -250,7 +259,7 @@ def ejecutar_corrida_comparativa(
                         _aplicar_programa_semaforo(conn, tl_id, g_avi=g_avi, g_jp=g_jp)
                     pendiente_tiempos = None
                 fase_prev = fase_act
-            elif modo_control == "adaptativo_ml":
+            elif modo_control in ("adaptativo_ml", "adaptativo_reactivo"):
                 fase_prev = conn.trafficlight.getPhase("J_IZQ")
 
             for acc, edges in accesos_edges.items():
@@ -329,14 +338,20 @@ def ejecutar_corrida_comparativa(
                         "acceso": acc,
                     })
 
-                if modo_control == "adaptativo_ml" and modelo_pipe is not None:
-                    df_x = pd.DataFrame(filas_feat)[ALL_FEATURES]
-                    preds = modelo_pipe.predict(df_x)
-                    pred_map = {acc: max(1.0, float(p)) for acc, p in zip(ACCESOS_CONTROLADOS, preds)}
+                if modo_control in ("adaptativo_ml", "adaptativo_reactivo"):
+                    if modo_control == "adaptativo_ml" and modelo_pipe is not None:
+                        df_x = pd.DataFrame(filas_feat)[ALL_FEATURES]
+                        preds = modelo_pipe.predict(df_x)
+                        pred_map = {acc: max(1.0, float(p)) for acc, p in zip(ACCESOS_CONTROLADOS, preds)}
+                    else:
+                        # Modo reactivo (sin ML): asume que los próximos 5 min tendrán la misma carga UCP actual
+                        pred_map = {acc: max(1.0, float(cargas_act[acc])) for acc in ACCESOS_CONTROLADOS}
                     colas_map = {f["acceso"]: f["cola_detenidos_med"] for f in filas_feat}
                     # Sumar cola aguas arriba de JP E->O para medir los 500 m completos al igual que los otros 3 accesos
                     colas_map["JP_BAJA_EO"] += up_halt_med
-                    tiempos = calcular_tiempos_semaforo(pred_map, colas_act=colas_map)
+                    tiempos = calcular_tiempos_semaforo(
+                        pred_map, colas_act=colas_map, k_cola=k_cola, ventana_s=ventana_s
+                    )
                     pendiente_tiempos = tiempos
 
                     log_control.append({

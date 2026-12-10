@@ -12,8 +12,9 @@ Responsabilidades:
      (Estres_Tunel y Estres_Buses, franja mañana, semillas 201–202) = 4 corridas (12 horas).
 2. Preparar variables causales sin fuga de datos (rezagos, tendencias, sensores de cola/velocidad,
    composición vehicular, sensores aguas arriba y hora cíclica; sin usar la etiqueta de escenario).
-3. Entrenar y comparar los 5 modelos del curso (MLP, SVR, Random Forest, Árbol de Decisión, KNN)
-   frente a la línea base ingenua (Persistencia), usando validación cruzada agrupada por semilla.
+3. Entrenar y comparar los 5 modelos clásicos del curso (MLP, SVR, Random Forest, Árbol de Decisión, KNN)
+   más HistGradientBoosting (familia LightGBM) frente a la línea base ingenua (Persistencia), usando
+   validación cruzada agrupada por semilla.
 4. Guardar métricas, predicciones, importancia por permutación y el modelo ganador (.joblib)
    para conectarlo al semáforo adaptativo en la Fase 3.
 """
@@ -29,7 +30,7 @@ import numpy as np
 import pandas as pd
 
 from sklearn.compose import ColumnTransformer
-from sklearn.ensemble import RandomForestRegressor
+from sklearn.ensemble import HistGradientBoostingRegressor, RandomForestRegressor
 from sklearn.inspection import permutation_importance
 from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
 from sklearn.model_selection import GridSearchCV, GroupKFold
@@ -233,6 +234,17 @@ def entrenar_y_comparar_modelos(
     cv = GroupKFold(n_splits=4)
 
     especificaciones = [
+        (
+            "HistGradientBoosting (LightGBM)",
+            HistGradientBoostingRegressor(random_state=42),
+            {
+                "model__max_iter": [150, 250],
+                "model__learning_rate": [0.03, 0.05, 0.08],
+                "model__max_depth": [4, 6, 8],
+                "model__min_samples_leaf": [15, 25],
+                "model__l2_regularization": [0.0, 1.0],
+            },
+        ),
         (
             "MLP (Red Neuronal)",
             MLPRegressor(max_iter=400, early_stopping=True, n_iter_no_change=15, random_state=42),

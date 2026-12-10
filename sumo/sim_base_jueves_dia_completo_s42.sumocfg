@@ -1,0 +1,21 @@
+<configuration>
+    <input>
+        <net-file value="jp_aviacion.net.xml"/>
+        <route-files value="demanda_base_jueves_dia_completo_s42.rou.xml"/>
+        <additional-files value="paraderos.add.xml"/>
+    </input>
+    <output>
+        <tripinfo-output value="salidas/tripinfo_base_jueves_dia_completo_s42.xml"/>
+        <tripinfo-output.write-unfinished value="true"/>
+    </output>
+    <processing>
+        <device.emissions.probability value="1.0"/>
+    </processing>
+    <time>
+        <begin value="0"/>
+        <end value="48600"/>
+    </time>
+    <random_number>
+        <seed value="42"/>
+    </random_number>
+</configuration>

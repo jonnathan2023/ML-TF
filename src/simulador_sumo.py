@@ -20,11 +20,13 @@ from __future__ import annotations
 from pathlib import Path
 import subprocess
 import xml.etree.ElementTree as ET
+import numpy as np
 import pandas as pd
+from scipy.interpolate import PchipInterpolator
 import sumolib
 import traci
 
-from aforo_oficial import construir_dataframe_aforo, UCP_FACTORS
+from aforo_oficial import construir_dataframe_aforo, construir_dataframe_dia_continuo, UCP_FACTORS
 
 
 # Pesos UCP por vType en SUMO (calibrados frente a los totales UCP oficiales del Anexo 2)
@@ -223,14 +225,17 @@ PERFILES_DIA_SEMANA = {
     "Domingo": {"jp_baja": 0.55, "jp_sube": 0.58, "avi_izq": 0.55, "avi_der": 0.55},
 }
 
-# Escenarios operativos estructurados (3 regímenes cotidianos + 2 pruebas de estrés atípicas)
-# Cada escenario define multiplicadores realistas por avenida, por tipo vehicular y tiempo en paradero.
+# Escenarios operativos estructurados (3 regímenes cotidianos + 3 pruebas de estrés atípicas)
+# Los 3 escenarios cotidianos se usan para entrenamiento/evaluación normal; los 3 de estrés son
+# pruebas fuera de distribución (NO entran al entrenamiento ML) con ventanas de 4 a 6 h dentro del día.
 PERFILES_ESCENARIOS = {
     "Base_Jueves": {
         "jp_baja": 1.00, "jp_sube": 1.00, "avi_izq": 1.00, "avi_der": 1.00,
         "auto": 1.00, "moto": 1.00, "bus": 1.00, "camion": 1.00,
         "dur_paradero_mult": 1.00,
         "desvio_tunel_bloques": None,
+        "evento_bloques": None,
+        "evento_mults": None,
     },
     "Demanda_Baja": {
         # Día fluido (ej. fin de semana / feriado): menos autos/motos, casi sin camiones,
@@ -239,6 +244,8 @@ PERFILES_ESCENARIOS = {
         "auto": 0.60, "moto": 0.60, "bus": 0.75, "camion": 0.30,
         "dur_paradero_mult": 0.65,
         "desvio_tunel_bloques": None,
+        "evento_bloques": None,
+        "evento_mults": None,
     },
     "Demanda_Alta": {
         # Día de congestión intensa (ej. viernes / quincena): carga mayor en Javier Prado,
@@ -247,23 +254,40 @@ PERFILES_ESCENARIOS = {
         "auto": 1.00, "moto": 1.00, "bus": 1.05, "camion": 0.95,
         "dur_paradero_mult": 1.25,
         "desvio_tunel_bloques": None,
+        "evento_bloques": None,
+        "evento_mults": None,
     },
     "Estres_Tunel": {
-        # PRUEBA DE ESTRÉS (no usada en entrenamiento): incidente en el Túnel de Javier Prado
-        # durante los bloques centrales (minutos 45 a 135): el flujo del túnel (Mov. 2) se desvía
+        # PRUEBA DE ESTRÉS 1 (no usada en entrenamiento): incidente en el Túnel de Javier Prado
+        # durante 4 horas (07:30-11:30, bloques 4..19): ~85% del flujo del túnel (Mov. 2) se desvía
         # hacia la vía auxiliar de Javier Prado E->O, creando una ola asimétrica súbita.
         "jp_baja": 1.00, "jp_sube": 1.00, "avi_izq": 1.00, "avi_der": 1.00,
         "auto": 1.00, "moto": 1.00, "bus": 1.00, "camion": 1.00,
         "dur_paradero_mult": 1.00,
-        "desvio_tunel_bloques": (3, 8),  # 6 bloques de 15 min = 90 min de desvío
+        "desvio_tunel_bloques": (4, 19),  # 16 bloques de 15 min = 4 horas (07:30-11:30)
+        "evento_bloques": None,
+        "evento_mults": None,
     },
     "Estres_Buses": {
-        # PRUEBA DE ESTRÉS (no usada en entrenamiento): sobrecarga de transporte público en
-        # Estación La Cultura y Corredor Rojo (+45% buses y tiempo en paradero casi al doble).
+        # PRUEBA DE ESTRÉS 2 (no usada en entrenamiento): contingencia/sobrecarga de transporte
+        # público en Estación La Cultura y Corredor Rojo durante 6 horas (14:00-20:00, bloques 30..53).
         "jp_baja": 1.00, "jp_sube": 1.00, "avi_izq": 1.00, "avi_der": 1.00,
-        "auto": 1.00, "moto": 1.00, "bus": 1.45, "camion": 1.00,
-        "dur_paradero_mult": 1.75,
+        "auto": 1.00, "moto": 1.00, "bus": 1.00, "camion": 1.00,
+        "dur_paradero_mult": 1.00,
         "desvio_tunel_bloques": None,
+        "evento_bloques": (30, 53),  # 24 bloques de 15 min = 6 horas (14:00-20:00)
+        "evento_mults": {"bus": 1.45, "dur_paradero_mult": 1.75},
+    },
+    "Estres_Evento_SanBorja": {
+        # PRUEBA DE ESTRÉS 3 (no usada en entrenamiento): evento masivo en Gran Teatro Nacional /
+        # Biblioteca Nacional / La Rambla durante 5 horas (15:00-20:00, bloques 34..53): oleada
+        # fuerte de autos/taxis por Av. Aviación (+40%) y Javier Prado O->E lado La Rambla (+35%).
+        "jp_baja": 1.00, "jp_sube": 1.00, "avi_izq": 1.00, "avi_der": 1.00,
+        "auto": 1.00, "moto": 1.00, "bus": 1.00, "camion": 1.00,
+        "dur_paradero_mult": 1.00,
+        "desvio_tunel_bloques": None,
+        "evento_bloques": (34, 53),  # 20 bloques de 15 min = 5 horas (15:00-20:00)
+        "evento_mults": {"avi_izq": 1.40, "avi_der": 1.40, "jp_sube": 1.35, "dur_paradero_mult": 1.25},
     },
 }
 
@@ -331,6 +355,29 @@ def _inferir_vtype(vid: str) -> str:
     return "auto"
 
 
+def _factores_acceso_por_minuto(
+    minuto_dia: int,
+    factores_accesos: dict | None = None,
+) -> tuple[float, float, float, float]:
+    """
+    Interpola suavemente (PCHIP monótono) los factores relativos de accesos no aforados
+    y la duración base en paradero a lo largo del día continuo (06:30–20:00), anclando
+    en los puntos medios de las tres franjas oficiales:
+      - mañana:      08:00 (480 min)
+      - mediodía:    13:30 (810 min)
+      - tarde-noche: 18:30 (1110 min)
+    Fuera de [480, 1110] mantiene constante el valor de borde (sin extrapolación artificial).
+    """
+    fa = factores_accesos or FACTORES_ACCESOS_DEFAULT
+    x_ancla = np.array([480.0, 810.0, 1110.0])
+    m = float(np.clip(minuto_dia, 480.0, 1110.0))
+    vals = []
+    for k in range(4):
+        y_ancla = np.array([fa["manana"][k], fa["mediodia"][k], fa["tarde_noche"][k]], dtype=float)
+        vals.append(float(PchipInterpolator(x_ancla, y_ancla)(m)))
+    return vals[0], vals[1], vals[2], vals[3]
+
+
 def construir_demanda_desde_aforo(
     df_aforo: pd.DataFrame,
     periodo: str,
@@ -343,20 +390,35 @@ def construir_demanda_desde_aforo(
     intervalo a intervalo de 15 minutos, calibrado directamente al aforo oficial del Anexo 2.
 
     Parámetros:
-      - periodo: 'manana' (06:30-09:30), 'mediodia' (12:00-15:00), 'tarde_noche' (17:00-20:00)
+      - periodo: 'dia_completo' (06:30-20:00 continuo, 54 bloques = 13.5 h) o bloque individual
+                 'manana' (06:30-09:30), 'mediodia' (12:00-15:00), 'tarde_noche' (17:00-20:00)
       - dia_semana: clave en PERFILES_ESCENARIOS o PERFILES_DIA_SEMANA
     Retorna:
       (contenido_rou_xml, duracion_total_s)
     """
-    f_acc = (factores_accesos or FACTORES_ACCESOS_DEFAULT)[periodo]
-    jp_sube_ratio, avi_izq_ratio, avi_der_ratio, dur_paradero_base = f_acc
     perfil = _obtener_perfil_escenario(dia_semana, perfiles_dia)
-    dur_paradero = max(10, int(round(dur_paradero_base * perfil["dur_paradero_mult"])))
     desvio_bloques = perfil.get("desvio_tunel_bloques")
 
-    df_m1 = df_aforo[(df_aforo["movimiento"] == "MOV1_AUXILIAR_JP_EO") & (df_aforo["periodo"] == periodo)].reset_index(drop=True)
-    df_m2 = df_aforo[(df_aforo["movimiento"] == "MOV2_TUNEL_JP_EO") & (df_aforo["periodo"] == periodo)].reset_index(drop=True)
-    assert len(df_m1) == len(df_m2) and len(df_m1) > 0, f"Periodo inválido o vacío: {periodo}"
+    if periodo == "dia_completo":
+        df_m1 = (
+            df_aforo[df_aforo["movimiento"] == "MOV1_AUXILIAR_JP_EO"]
+            .sort_values("minuto_dia")
+            .reset_index(drop=True)
+        )
+        df_m2 = (
+            df_aforo[df_aforo["movimiento"] == "MOV2_TUNEL_JP_EO"]
+            .sort_values("minuto_dia")
+            .reset_index(drop=True)
+        )
+        assert len(df_m1) == len(df_m2) and len(df_m1) > 0, "DataFrame de aforo vacío."
+        assert (df_m1["minuto_dia"].diff().dropna() == 15).all(), (
+            "periodo='dia_completo' requiere la tabla continua de 54 intervalos sin huecos "
+            "(usar construir_dataframe_dia_continuo())."
+        )
+    else:
+        df_m1 = df_aforo[(df_aforo["movimiento"] == "MOV1_AUXILIAR_JP_EO") & (df_aforo["periodo"] == periodo)].reset_index(drop=True)
+        df_m2 = df_aforo[(df_aforo["movimiento"] == "MOV2_TUNEL_JP_EO") & (df_aforo["periodo"] == periodo)].reset_index(drop=True)
+        assert len(df_m1) == len(df_m2) and len(df_m1) > 0, f"Periodo inválido o vacío: {periodo}"
 
     encabezado = """<routes>
     <!-- Tipos de vehículos con parámetros reales y clases de emisión HBEFA3 -->
@@ -389,7 +451,16 @@ def construir_demanda_desde_aforo(
 """
     lineas = [encabezado]
 
-    def _add_flow(fid: str, vtype: str, route: str, begin: int, end: int, vehs_15min: float, bus_stop: str | None = None):
+    def _add_flow(
+        fid: str,
+        vtype: str,
+        route: str,
+        begin: int,
+        end: int,
+        vehs_15min: float,
+        bus_stop: str | None = None,
+        dur_stop: int = 20,
+    ):
         if vehs_15min <= 0.25:
             return
         lam = vehs_15min / 900.0  # tasa media en vehículos por segundo (15 min = 900 s)
@@ -400,15 +471,13 @@ def construir_demanda_desde_aforo(
         )
         if bus_stop:
             lineas.append(f"    <flow {attrs}>")
-            lineas.append(f'        <stop busStop="{bus_stop}" duration="{dur_paradero}"/>')
+            lineas.append(f'        <stop busStop="{bus_stop}" duration="{dur_stop}"/>')
             lineas.append("    </flow>")
         else:
             lineas.append(f"    <flow {attrs}/>")
 
-    f_au = perfil["auto"]
-    f_mt = perfil["moto"]
-    f_bs = perfil["bus"]
-    f_ca = perfil["camion"]
+    evento_bloques = perfil.get("evento_bloques")
+    evento_mults = perfil.get("evento_mults")
 
     for idx in range(len(df_m1)):
         r1 = df_m1.iloc[idx]
@@ -417,17 +486,40 @@ def construir_demanda_desde_aforo(
         end = (idx + 1) * 900
         tag = f"i{idx:02d}_{r1['hora_inicio'].replace(':', '')}"
 
+        en_evento = (
+            evento_bloques is not None
+            and evento_mults is not None
+            and evento_bloques[0] <= idx <= evento_bloques[1]
+        )
+        p_act = {**perfil, **evento_mults} if en_evento else perfil
+        f_au = p_act["auto"]
+        f_mt = p_act["moto"]
+        f_bs = p_act["bus"]
+        f_ca = p_act["camion"]
+
+        if periodo == "dia_completo":
+            jp_sube_ratio, avi_izq_ratio, avi_der_ratio, dur_paradero_base = _factores_acceso_por_minuto(
+                int(r1["minuto_dia"]), factores_accesos
+            )
+        else:
+            jp_sube_ratio, avi_izq_ratio, avi_der_ratio, dur_paradero_base = (
+                factores_accesos or FACTORES_ACCESOS_DEFAULT
+            )[periodo]
+        dur_paradero = max(10, int(round(dur_paradero_base * p_act["dur_paradero_mult"])))
+
         en_desvio_tunel = (
             desvio_bloques is not None and desvio_bloques[0] <= idx <= desvio_bloques[1]
         )
 
-        lineas.append(f"\n    <!-- Intervalo {r1['hora_inicio']} - {r1['hora_fin']} ({dia_semana} / {periodo}) -->")
+        fuente_tag = f" [{r1['fuente_dato']}]" if "fuente_dato" in r1 else ""
+        ev_tag = " [EVENTO]" if (en_evento or en_desvio_tunel) else ""
+        lineas.append(f"\n    <!-- Intervalo {r1['hora_inicio']} - {r1['hora_fin']} ({dia_semana} / {periodo}){fuente_tag}{ev_tag} -->")
 
         # --- 1. JAVIER PRADO BAJANDO (E -> O): calibrado EXACTO al Mov. 1 del Anexo 2 ---
-        au_m1 = float(r1["AU"]) * perfil["jp_baja"] * f_au
-        om_m1 = float(r1["OM"]) * perfil["jp_baja"] * f_bs
-        ca_m1 = float(r1["CA"]) * perfil["jp_baja"] * f_ca
-        mtl_m1 = float(r1["MTL"]) * perfil["jp_baja"] * f_mt
+        au_m1 = float(r1["AU"]) * p_act["jp_baja"] * f_au
+        om_m1 = float(r1["OM"]) * p_act["jp_baja"] * f_bs
+        ca_m1 = float(r1["CA"]) * p_act["jp_baja"] * f_ca
+        mtl_m1 = float(r1["MTL"]) * p_act["jp_baja"] * f_mt
 
         # Si ocurre un incidente en el túnel, el flujo de autos del túnel (Mov. 2) se desvía
         # hacia la vía auxiliar de Javier Prado E->O durante el bloque del incidente.
@@ -436,7 +528,7 @@ def construir_demanda_desde_aforo(
         au_sup = au_m1 * 0.82 + extra_desvio
         au_tun_n = au_m1 * 0.18
 
-        _add_flow(f"jp_baja_cor_{tag}",   "corredor",  "r_jp_baja",          begin, end, om_m1, "paradero_teatro")
+        _add_flow(f"jp_baja_cor_{tag}",   "corredor",  "r_jp_baja",          begin, end, om_m1, "paradero_teatro", dur_paradero)
         _add_flow(f"jp_baja_auto_{tag}",  "auto",      "r_jp_baja",          begin, end, au_sup * 0.65)
         _add_flow(f"jp_baja_cam_{tag}",   "camioneta", "r_jp_baja",          begin, end, au_sup * 0.23)
         _add_flow(f"jp_baja_giro_{tag}",  "auto",      "r_jp_baja_der",      begin, end, au_sup * 0.12)
@@ -448,13 +540,13 @@ def construir_demanda_desde_aforo(
         _add_flow(f"tun_n_avi_{tag}",     "auto",      "r_tunel_norte_avi",  begin, end, au_tun_n * 0.15)
 
         # --- 2. JAVIER PRADO SUBIENDO (O -> E): escalado direccional desde Anexo 2 ---
-        mult_sube = jp_sube_ratio * perfil["jp_sube"]
+        mult_sube = jp_sube_ratio * p_act["jp_sube"]
         au_s = float(r1["AU"]) * mult_sube * f_au
         om_s = float(r1["OM"]) * mult_sube * f_bs
         ca_s = float(r1["CA"]) * mult_sube * f_ca
         mtl_s = float(r1["MTL"]) * mult_sube * f_mt
 
-        _add_flow(f"jp_sube_cor_{tag}",   "corredor",  "r_jp_sube",     begin, end, om_s, "paradero_rambla")
+        _add_flow(f"jp_sube_cor_{tag}",   "corredor",  "r_jp_sube",     begin, end, om_s, "paradero_rambla", dur_paradero)
         _add_flow(f"jp_sube_auto_{tag}",  "auto",      "r_jp_sube",     begin, end, au_s * 0.64)
         _add_flow(f"jp_sube_cam_{tag}",   "camioneta", "r_jp_sube",     begin, end, au_s * 0.24)
         _add_flow(f"jp_sube_giro_{tag}",  "auto",      "r_jp_sube_der", begin, end, au_s * 0.12)
@@ -462,17 +554,17 @@ def construir_demanda_desde_aforo(
         _add_flow(f"jp_sube_trk_{tag}",   "camion",    "r_jp_sube",     begin, end, ca_s)
 
         # --- 3. AV. AVIACIÓN (O -> E desde Estación La Cultura) ---
-        base_avi_izq = float(r1["total_15min"]) * avi_izq_ratio * perfil["avi_izq"]
-        _add_flow(f"avi_izq_bus_{tag}",   "bus_aviacion", "r_avi_hacia_der", begin, end, base_avi_izq * 0.20 * f_bs, "paradero_cultura")
+        base_avi_izq = float(r1["total_15min"]) * avi_izq_ratio * p_act["avi_izq"]
+        _add_flow(f"avi_izq_bus_{tag}",   "bus_aviacion", "r_avi_hacia_der", begin, end, base_avi_izq * 0.20 * f_bs, "paradero_cultura", dur_paradero)
         _add_flow(f"avi_izq_auto_{tag}",  "auto",         "r_avi_hacia_der", begin, end, base_avi_izq * 0.42 * f_au)
         _add_flow(f"avi_izq_cam_{tag}",   "camioneta",    "r_avi_hacia_der", begin, end, base_avi_izq * 0.16 * f_au)
         _add_flow(f"avi_izq_moto_{tag}",  "moto",         "r_avi_hacia_der", begin, end, base_avi_izq * 0.12 * f_mt)
         _add_flow(f"avi_izq_jp_{tag}",    "auto",         "r_avi_izq_a_jp",  begin, end, base_avi_izq * 0.10 * f_au)
 
         # --- 4. AV. AVIACIÓN (E -> O desde Paradero Tambo) + ingreso a túnel (Mov. 2) ---
-        base_avi_der = float(r1["total_15min"]) * avi_der_ratio * perfil["avi_der"]
-        au_m2 = float(r2["AU"]) * perfil["avi_der"] * f_au * (0.20 if en_desvio_tunel else 1.00)
-        _add_flow(f"avi_der_bus_{tag}",   "bus_aviacion", "r_avi_hacia_izq",   begin, end, base_avi_der * 0.20 * f_bs, "paradero_tambo")
+        base_avi_der = float(r1["total_15min"]) * avi_der_ratio * p_act["avi_der"]
+        au_m2 = float(r2["AU"]) * p_act["avi_der"] * f_au * (0.20 if en_desvio_tunel else 1.00)
+        _add_flow(f"avi_der_bus_{tag}",   "bus_aviacion", "r_avi_hacia_izq",   begin, end, base_avi_der * 0.20 * f_bs, "paradero_tambo", dur_paradero)
         _add_flow(f"avi_der_auto_{tag}",  "auto",         "r_avi_hacia_izq",   begin, end, base_avi_der * 0.42 * f_au)
         _add_flow(f"avi_der_cam_{tag}",   "camioneta",    "r_avi_hacia_izq",   begin, end, base_avi_der * 0.16 * f_au)
         _add_flow(f"avi_der_moto_{tag}",  "moto",         "r_avi_hacia_izq",   begin, end, base_avi_der * 0.12 * f_mt)
@@ -619,7 +711,12 @@ def ejecutar_simulacion_y_extraer(
     up_veh_vistos: dict[str, str] = {}
     filas = []
 
-    hora_base_min = {"manana": 6 * 60 + 30, "mediodia": 12 * 60, "tarde_noche": 17 * 60}[periodo]
+    hora_base_min = {
+        "dia_completo": 6 * 60 + 30,
+        "manana": 6 * 60 + 30,
+        "mediodia": 12 * 60,
+        "tarde_noche": 17 * 60,
+    }[periodo]
 
     try:
         for step in range(1, duracion_s + 1):
