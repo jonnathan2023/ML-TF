@@ -50,9 +50,9 @@ Si cambian los CSV del repo que usan las secciones *El cruce* (aforos), *¿Cómo
   en el JSON sale desactivado. Hoy los 6 escenarios traen clips de los tres modos (mañana para los cotidianos
   y el túnel; 17:30 para buses y 18:00 para el evento, cuando ocurren esas contingencias).
 - La línea de tiempo cubre el clip (181 cuadros = 3 min a 1 FPS) y se repite. Velocidades x1, x2, x4, x10.
-- El JSON trae las posiciones `[x, y, ángulo, tipo]` cada 1 s **sin id de vehículo**; para animar suave
-  entre segundos la web empareja cada vehículo con el más cercano del mismo tipo en el cuadro siguiente
-  (≤ 22 m, sin retroceder). Un vehículo sin pareja aparece o desaparece con un fundido.
+- El JSON trae las posiciones `[x, y, ángulo, tipo, id]` cada 1 s; la web empareja cada vehículo por su `id`
+  entre segundos y lo interpola. Un vehículo que entra o sale del cuadro aparece o desaparece con un fundido.
+  (Con un JSON viejo sin `id` usa el vecino más cercano del mismo tipo, que a veces cruzaba vehículos.)
 - Colores: autos y camionetas en grises (gris oscuro = detenido, o sea en cola), motos como puntos,
   **Corredor Rojo** en rojo, **buses de Aviación** en azul, camiones en gris medio.
 - Semáforos: `luz_avi` y `luz_jp` (G/Y/R) pintan la línea de parada de cada eje y el indicador junto a cada

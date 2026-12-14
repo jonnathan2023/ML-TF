@@ -27,9 +27,16 @@
   };
 
   // ---------- clips: emparejar vehículos entre cuadros para animar suave entre segundos
-  // El JSON trae posiciones cada 1 s sin id de vehículo; se empareja cada vehículo con el más cercano
-  // del mismo tipo en el cuadro siguiente (≤ 22 m y sin ir hacia atrás).
+  // Cada vehículo trae su id (5.º campo, web/tools/exportar_web_rf.py): se empareja por id entre segundos.
+  // Con un JSON viejo sin id, se empareja con el más cercano del mismo tipo (≤ 22 m y sin ir hacia atrás),
+  // lo que a veces cruza vehículos vecinos.
   function emparejar(a, b) {
+    if (a.length && a[0].length > 4) {
+      const pos = new Map(b.map((v, j) => [v[4], j]));
+      const sig = new Int16Array(a.length).fill(-1), usado = new Uint8Array(b.length);
+      a.forEach((v, i) => { const j = pos.get(v[4]); if (j !== undefined) { sig[i] = j; usado[j] = 1; } });
+      return { sig, usado };
+    }
     const cand = [];
     for (let i = 0; i < a.length; i++) {
       const [x, y, ang, t] = a[i], r = ((90 - ang) * Math.PI) / 180, ux = Math.cos(r), uy = Math.sin(r);

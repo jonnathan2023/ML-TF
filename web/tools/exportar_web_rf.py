@@ -46,6 +46,33 @@ CLIPS = [
 PROTOCOLOS = {"fijo": "fijo", "sin_ml": "sin_ml", "con_ml": "ml_rf", "hgb": "ml_hgb", "svr": "ml_svr"}
 
 
+def _grabador_con_ids():
+    """
+    Copia de ex._grabar_clip_worker que además guarda un id numérico por vehículo en cada cuadro:
+    [x, y, ángulo, tipo, id]. Sin id, la web tenía que adivinar qué vehículo es cuál entre segundos
+    y a veces los cruzaba (autos que se intercambian o giran solos). Se arma desde el código de src/
+    para no duplicarlo; si esa línea cambia en src/, falla aquí con un mensaje claro.
+    """
+    import inspect
+    import textwrap
+
+    src = textwrap.dedent(inspect.getsource(ex._grabar_clip_worker))
+    viejo = "veh_list.append([round(x, 1), round(y, 1), int(round(ang)), _inferir_vtype(vid)])"
+    nuevo = "veh_list.append([round(x, 1), round(y, 1), int(round(ang)), _inferir_vtype(vid), _ids.setdefault(vid, len(_ids))])"
+    if src.count(viejo) != 1:
+        raise RuntimeError("src/exportar_web_json.py cambió: revisar _grabador_con_ids en web/tools/exportar_web_rf.py")
+    src = src.replace(viejo, nuevo).replace("def _grabar_clip_worker(", "def _grabar_clip_worker_ids(", 1)
+    src = src.replace("    frames = []\n", "    frames = []\n    _ids = {}\n", 1)
+    espacio = dict(vars(ex))
+    exec(compile(src, ex.__file__, "exec"), espacio)
+    fn = espacio["_grabar_clip_worker_ids"]
+    fn.__globals__["joblib"] = ex.joblib
+    return fn, espacio
+
+
+_GRABAR, _ESPACIO = _grabador_con_ids()
+
+
 class _Persistencia:
     """Adaptativo sin ML: supone que el siguiente bloque trae la misma carga UCP que el actual."""
 
@@ -57,14 +84,14 @@ def _worker(args):
     """Envuelve el grabador de src/: 'sin_ml' corre el mismo lazo adaptativo con persistencia."""
     esc, modo, ruta, semilla, c_ini, c_fin, cx, cy = args
     if modo == "sin_ml":
-        original = ex.joblib
-        ex.joblib = SimpleNamespace(load=lambda _p: {"pipeline": _Persistencia()})
+        original = _ESPACIO["joblib"]
+        _ESPACIO["joblib"] = SimpleNamespace(load=lambda _p: {"pipeline": _Persistencia()})
         try:
-            _, _, frames, _ = ex._grabar_clip_worker((esc, "con_ml", "persistencia", semilla, c_ini, c_fin, cx, cy))
+            _, _, frames, _ = _GRABAR((esc, "con_ml", "persistencia", semilla, c_ini, c_fin, cx, cy))
         finally:
-            ex.joblib = original  # el proceso se reutiliza para otras tareas
+            _ESPACIO["joblib"] = original  # el proceso se reutiliza para otras tareas
         return esc, modo, frames
-    _, _, frames, _ = ex._grabar_clip_worker(args)
+    _, _, frames, _ = _GRABAR(args)
     return esc, modo, frames
 
 
