@@ -1,59 +1,72 @@
 # Predicción de Congestión y Control Semafórico Adaptativo con Machine Learning
 
-**Intersección Av. Javier Prado Este × Av. Aviación (San Borja, Lima — Perú)**  
+**Intersección Av. Javier Prado Este × Av. Aviación (San Borja, Lima, Perú)**  
 *Nodo Estación La Cultura · C.C. La Rambla · Gran Teatro Nacional · Biblioteca Nacional*
 
-Proyecto de investigación aplicada bajo enfoque **CRISP-DM** que combina **aforos vehiculares oficiales de San Borja (dic. 2025)**, **microsimulación estocástica en Eclipse SUMO (proceso de Poisson)**, **predicción a 5 minutos en Unidades de Coche Patrón (UCP)** con modelos de *Machine Learning* y **control semafórico adaptativo en tiempo real vía TraCI**.
+Proyecto de investigación aplicada bajo enfoque **CRISP-DM** que integra **aforos vehiculares oficiales de San Borja (diciembre 2025)**, **microsimulación continua de jornada completa (`13.5 h`, `06:30 a 20:00`) en Eclipse SUMO**, **predicción a 15 minutos en Unidades de Coche Patrón (UCP)** con **6 modelos de *Machine Learning*** y **validación en lazo cerrado vía TraCI** comparando **5 protocolos** (`Tiempo Fijo`, `Adaptativo sin ML` y el **Top 3 ML**).
 
 ---
 
 ## Principales Resultados
 
-### 1. Modelado Predictivo de Carga UCP ($t + 5\text{ min}$)
-Entrenado sobre `7,656` ventanas de 5 minutos (`58` simulaciones estocásticas) con validación cruzada agrupada por semilla (cero fuga de información):
+### 1. Modelado Predictivo de Carga UCP ($t + 15\text{ min}$)
+Entrenado sobre `4,896` bloques supervisados de `15 minutos` (`24` jornadas completas = `324 horas` simuladas) con validación agrupada por semilla y evaluación en **3 días cotidianos** más **3 contingencias atípicas nunca vistas**:
 
-| Modelo | MAE Prueba Estándar (UCP) | R² Prueba Estándar | MAE Prueba de Estrés (UCP) | R² Prueba de Estrés |
-| :--- | :---: | :---: | :---: | :---: |
-| **SVR (RBF) — Ganador** | **11.64** | **0.9024** | 13.52 | 0.7744 |
-| Random Forest | 11.80 | 0.9000 | **12.87** | 0.7912 |
-| MLP (Red Neuronal) | 12.01 | 0.8965 | 12.91 | **0.7949** |
-| KNN | 12.06 | 0.8942 | 15.86 | 0.6958 |
-| Árbol de Decisión | 12.73 | 0.8844 | 16.10 | 0.6721 |
-| *Referencia: Persistencia ($t+1 = t$)* | *14.38* | *0.8550* | *14.91* | *0.7221* |
+| Modelo | MAE Estándar (UCP) | R² Estándar | MAPE (%) | MAE Estrés (UCP) | R² Estrés |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| **HistGradientBoosting (LightGBM) (Top 1 offline)** | **18.79** | **0.9366** | **6.54%** | **23.39** | **0.8433** |
+| **Random Forest (Top 2 offline)** | 20.59 | 0.9242 | 7.21% | 23.89 | 0.8364 |
+| **SVR (RBF) (Top 3 offline)** | 20.90 | 0.9226 | 7.36% | 29.26 | 0.7796 |
+| MLP (Red Neuronal) | 22.10 | 0.9141 | 7.80% | 27.36 | 0.8045 |
+| KNN | 22.17 | 0.9130 | 7.83% | 26.93 | 0.8065 |
+| Árbol de Decisión | 22.71 | 0.9094 | 8.05% | 26.93 | 0.8056 |
+| *Referencia: Persistencia ($t+1 = t$)* | *24.83* | *0.8906* | *8.72%* | *26.56* | *0.8087* |
 
-### 2. Evaluación Pareada: Tiempo Fijo (`42/42 s`) vs. Semáforo Adaptativo ML (SVR)
-**120 simulaciones pareadas** (`6` escenarios × `10` semillas nuevas `301–310` × `2` controles = `360 horas` simuladas). El controlador adaptativo ganó en **58 de 60 corridas (`96.7%`)** y alcanzó significancia estadística ($p < 0.05$, *t-test* pareado) en los **6 escenarios**:
+### 2. Competencia de los 5 Protocolos en SUMO (Lazo Cerrado)
+**90 simulaciones continuas de jornada completa (`13.5 h`) = `1,215 horas` simuladas** (`5 protocolos × 6 escenarios × 3 semillas nuevas 301 a 303`).  
+Se confirma que el líder offline (`LightGBM`) no necesariamente gana dentro del semáforo: **`Adaptativo + Random Forest`** resulta ser el **ganador global en SUMO** y el **único modelo ML que supera a `Adaptativo sin ML` en los 6 escenarios (`6/6`, `16/18` jornadas ganadas, `p = 0.0006`)**:
 
-| Escenario | Espera Fijo (s) | Espera SVR (s) | Reducción Espera | *p* (*t-test*) | CO₂ evitado (3 h) | Beneficio (S/ / 3 h) |
+| Protocolo | Espera anual pond. (s) | Prom. cotidianos (s) | Prom. atípicos (s) | Red. vs. Fijo | CO₂ anual (t) | *p* vs. Sin ML |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| **1. Demanda Baja (Mediodía fluido)** | 15.5 ± 0.3 | 10.1 ± 0.1 | **-34.4%** | `< 0.001` | 102 kg (-3.5%) | S/ 360 |
-| **2. Desvío del Túnel JP (Estrés asimétrico)** | 48.1 ± 2.1 | 38.6 ± 3.0 | **-19.9%** | `< 0.001` | **492 kg (-6.5%)** | **S/ 1,460** |
-| **3. Día Hábil Base (Tarde–Noche, La Rambla)** | 24.9 ± 1.3 | 21.9 ± 1.3 | **-11.9%** | `< 0.001` | 105 kg (-1.7%) | S/ 376 |
-| **4. Día Hábil Base (Mañana, hora punta)** | 36.0 ± 2.8 | 34.2 ± 2.8 | **-4.9%** | `0.010` | 7 kg (-0.1%) | S/ 112 |
-| **5. Demanda Alta (Saturación generalizada)** | 62.2 ± 2.6 | 59.5 ± 1.8 | **-4.3%** | `< 0.001` | 222 kg (-2.1%) | S/ 589 |
-| **6. Sobrecarga de Buses (Est. La Cultura)** | 69.9 ± 4.1 | 67.7 ± 2.9 | **-3.1%** | `0.034` | 155 kg (-1.5%) | S/ 409 |
+| **Adaptativo + Random Forest (Ganador SUMO)** | **25.73** | **24.74** | **31.85** | **-12.33%** | **9,950.0** | **`< 0.001`** |
+| Adaptativo + LightGBM | 25.80 | 24.76 | 32.22 | -12.10% | 9,975.0 | `0.019` |
+| Adaptativo + SVR (RBF) | 25.90 | 24.87 | 32.67 | -11.75% | 9,984.9 | `0.300` |
+| Adaptativo sin ML (reactivo) | 26.60 | 25.58 | 32.55 | -9.37% | 10,045.6 | `-` |
+| Tiempo Fijo actual (`42/42 s`) | 29.35 | 28.85 | 35.28 | 0.00% | 10,145.8 | `-` |
 
-> **Proyección anual conservadora** (`250 días hábiles × 3 franjas cotidianas` = 9 h/día): **10,950 horas-persona** recuperadas, **53.5 toneladas de CO₂** evitadas, **22,800 L** de combustible ahorrados y **~S/ 212,025 / año** en beneficio económico en una sola intersección.
+### 3. Impacto Ambiental y Económico Anual (`365 días`: Regla sola vs. Aporte puro del ML)
+
+| Componente | Horas-persona / año | CO₂ evitado (t / año) | Combustible (L / año) | Beneficio económico (S/ / año) | Participación |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| 1. Regla adaptativa sola (`Sin ML` vs. `Fijo`) | 22,118 | 100.2 t | 42,469 L | S/ 412,398 | 61.1% |
+| **2. Aporte adicional puro del ML (`Random Forest` vs. `Sin ML`)** | **8,072** | **95.6 t (48.8%)** | **40,549 L (48.8%)** | **S/ 263,103** | **38.9%** |
+| **TOTAL SISTEMA (`Random Forest` vs. `Tiempo Fijo`)** | **30,190** | **195.8 t** | **83,018 L** | **S/ 675,501** | **100.0%** |
+
+> El *Machine Learning* aporta el **38.9% del beneficio económico anual** y casi la mitad (**48.8%**) de todo el ahorro de combustible y $\text{CO}_2$ con **`S/ 0` en sensores adicionales**.
 
 ---
 
 ## Estructura del Repositorio
 
 ```text
-proyecto_san_borja/
+.
 ├── notebooks/
-│   └── Informe_Final_Proyecto_ML_Trafico.ipynb   # Informe final completo y ejecutable (8 tablas, 8 figuras)
+│   └── Informe_Final_Proyecto_ML_Trafico.ipynb   # Informe final completo y ejecutable (10 tablas, 10 figuras)
 ├── src/
-│   ├── aforo_oficial.py                          # Datos oficiales San Borja (Anexo 2) y calibración UCP
-│   ├── simulador_sumo.py                         # Red SUMO (500 m), demanda Poisson y escenarios de estrés
-│   ├── modelos_ml.py                             # Pipeline CRISP-DM y comparativa de los 5 modelos ML
-│   ├── controlador_adaptativo.py                 # Controlador semafórico adaptativo (SVR + TraCI) y evaluación pareada
-│   ├── analisis_impacto.py                       # Pruebas pareadas (t-test / Wilcoxon), CO2 y valorización en S/
+│   ├── aforo_oficial.py                          # Datos oficiales San Borja (Anexo 2), PCHIP continuo y factores UCP
+│   ├── simulador_sumo.py                         # Red SUMO, demanda continua Poisson (13.5 h) y escenarios atípicos
+│   ├── modelos_ml.py                             # Pipeline CRISP-DM y entrenamiento de los 6 modelos ML (15 min)
+│   ├── controlador_adaptativo.py                 # Regla proporcional UCP + TraCI y evaluación de los 5 protocolos
+│   ├── analisis_impacto.py                       # Pruebas pareadas, descomposición anual y valorización en S/
+│   ├── exportar_web_json.py                      # Exportador JSON para visualización web interactiva
 │   └── construir_informe_notebook.py             # Generador reproducible del cuaderno maestro
-├── data/                                         # Datasets procesados y resultados en caché (CSV)
+├── data/                                         # Datasets de 15 min y resultados consolidados (CSV / JSON)
 ├── models/
-│   └── mejor_modelo_ucp.joblib                   # Modelo SVR (RBF) entrenado
-├── sumo/                                         # Red vial (.net.xml), paraderos, rutas y configs (.sumocfg)
+│   ├── modelo_rf_15m.joblib                      # Random Forest (Ganador en SUMO)
+│   ├── modelo_hgb_15m.joblib                     # HistGradientBoosting / LightGBM (Top 1 offline)
+│   ├── modelo_svr_15m.joblib                     # SVR (RBF) (Top 3 offline)
+│   └── mejor_modelo_ucp.joblib                   # Modelo líder offline exportado por modelos_ml.py
+├── sumo/                                         # Red vial (.net.xml), paraderos, rutas base y .sumocfg
 ├── requirements.txt
 └── README.md
 ```
@@ -74,7 +87,7 @@ pip install -r requirements.txt
 ```
 
 ### 2. Ver o re-ejecutar el Informe Final
-El informe completo está listo con todos sus resultados en [`notebooks/Informe_Final_Proyecto_ML_Trafico.ipynb`](notebooks/Informe_Final_Proyecto_ML_Trafico.ipynb).  
+El informe completo está listo con todas sus salidas en [`notebooks/Informe_Final_Proyecto_ML_Trafico.ipynb`](notebooks/Informe_Final_Proyecto_ML_Trafico.ipynb).  
 Para regenerarlo y re-ejecutarlo desde cero usando los resultados cacheados en `data/`:
 ```bash
 python src/construir_informe_notebook.py
@@ -82,15 +95,13 @@ jupyter nbconvert --to notebook --execute --inplace notebooks/Informe_Final_Proy
 ```
 
 ### 3. Visualizar la simulación en SUMO GUI
-Abre el ejecutable de `sumo-gui` (incluido en `eclipse-sumo`) y carga cualquiera de los escenarios base:
-- `sumo/sim_jueves_manana_s42.sumocfg` (Hora punta mañana `06:30–09:30`)
-- `sumo/sim_jueves_mediodia_s42.sumocfg` (Mediodía `12:00–15:00`)
-- `sumo/sim_jueves_tarde_noche_s42.sumocfg` (Tarde–noche `17:00–20:00`)
+Abre `sumo-gui` (incluido en `eclipse-sumo`) y carga la jornada continua base:
+- `sumo/sim_base_jueves_dia_completo_s42.sumocfg` (Jueves continuo `06:30 a 20:00`, `13.5 horas`)
 
 ### 4. Reproducir el pipeline completo desde cero (opcional)
 ```bash
-python src/aforo_oficial.py            # Genera CSV oficial de aforos
-python src/modelos_ml.py               # 58 simulaciones SUMO + entrena los 5 modelos ML
-python src/controlador_adaptativo.py   # Ejecuta la evaluación pareada (120 simulaciones)
-python src/analisis_impacto.py         # Pruebas estadísticas pareadas e impacto ambiental/económico
+python src/aforo_oficial.py            # Genera aforos oficiales y curva continua PCHIP (15 min)
+python src/modelos_ml.py               # Genera dataset (24 días = 324 h) y entrena los 6 modelos ML
+python src/controlador_adaptativo.py   # Ejecuta la evaluación de los 5 protocolos (90 simulaciones)
+python src/analisis_impacto.py         # Pruebas pareadas e impacto ambiental/económico anual
 ```

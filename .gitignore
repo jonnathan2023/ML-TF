@@ -12,8 +12,7 @@ __pycache__/
 .DS_Store
 Thumbs.db
 
-# Archivos temporales de corridas SUMO (conservando solo los 3 tripinfo base usados por el informe)
+# Archivos temporales y salidas grandes de corridas SUMO (regenerables automáticamente)
 sumo/sim_*_eval_*.sumocfg
 sumo/demanda_*_eval_*.rou.xml
 sumo/salidas/*.xml
-!sumo/salidas/tripinfo_jueves_*_s42.xml

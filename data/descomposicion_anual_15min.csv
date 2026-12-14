@@ -1,0 +1,4 @@
+Componente,Horas-persona / año,CO2 evitado (t / año),Combustible (L / año),Beneficio económico (S/ / año),Participación (%)
+1. Regla adaptativa sola (Sin ML vs. Fijo),22118.0,100.2,42469.0,412398.0,61.1
+2. Aporte adicional puro del ML (Adaptativo + Random Forest vs. Sin ML),8072.0,95.6,40549.0,263103.0,38.9
+TOTAL SISTEMA (Adaptativo + Random Forest vs. Tiempo Fijo),30190.0,195.8,83018.0,675501.0,100.0
