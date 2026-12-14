@@ -36,8 +36,10 @@ def main():
     a = ap.parse_args()
     d = a.data
 
-    pareado = [{k: num(v) for k, v in r.items()} for r in leer(d / "resumen_estadistico_pareado.csv")]
-    impacto = [{k: num(v) for k, v in r.items()} for r in leer(d / "resumen_impacto_economico.csv")]
+    # Evaluación en SUMO del día completo (5 protocolos × 6 escenarios × 3 semillas, bloques de 15 min)
+    pareado = [{k: num(v) for k, v in r.items()} for r in leer(d / "resumen_estadistico_15min.csv")]
+    impacto = [{k: num(v) for k, v in r.items()} for r in leer(d / "resumen_impacto_15min.csv")]
+    descomposicion = [{k: num(v) for k, v in r.items()} for r in leer(d / "descomposicion_anual_15min.csv")]
     modelos = [{k: num(v) for k, v in r.items()} for r in leer(d / "resultados_modelos_ml.csv")]
     importancia = [{k: num(v) for k, v in r.items()} for r in leer(d / "importancia_variables_ml.csv")]
 
@@ -53,26 +55,27 @@ def main():
             "motos": int(float(r["MTL"])), "otros": int(float(r["CR"])) + int(float(r["BI"])) + int(float(r["OTRO"])),
             "total": int(float(r["total_15min"])), "ucp": float(r["ucp_15min"]), "fuente": r.get("fuente_dato", "aforo_oficial")})
 
-    # Simulación base (jueves, semilla 42): vehículos por acceso cada 5 min
+    # Simulación base (jueves, semilla 42): vehículos por acceso cada 15 min, día completo
     sim = defaultdict(list)
-    for r in leer(d / "simulacion_base_jueves_5min.csv"):
+    for r in leer(d / "simulacion_base_jueves_15min.csv"):
         sim[r["acceso"]].append({
             "h": r["hora_reloj"], "autos": int(r["n_auto"]) + int(r["n_camioneta"]),
             "buses": int(r["n_corredor"]) + int(r["n_bus_aviacion"]), "motos": int(r["n_moto"]),
             "camiones": int(r["n_camion"]), "ucp": float(r["carga_ucp"]), "kmh": float(r["vel_media_kmh"]),
             "cola": float(r["cola_detenidos_med"])})
 
-    # Predicción del modelo ganador (menor MAE en resultados_modelos_ml.csv) vs carga real (una corrida de prueba).
+    # Predicción del mejor modelo offline (menor MAE en resultados_modelos_ml.csv) vs carga real del bloque
+    # siguiente (15 min), día base completo, primera semilla de prueba.
     # La clave "svr" es histórica: guarda pred_ganador, sea cual sea el modelo ganador.
     pred = defaultdict(list)
     for r in leer(d / "predicciones_test_ml.csv"):
-        if r["split"] == "Test_Estandar" and r["escenario"] == "Base_Jueves" and r["periodo"] == "manana":
+        if r["split"] == "Test_Estandar" and r["escenario"] == "Base_Jueves":
             if not pred or r["semilla"] == next(iter(pred.values()))[0]["semilla"]:
                 pred[r["acceso"]].append({"semilla": r["semilla"], "h": r["hora_reloj"],
                                           "real": float(r["carga_ucp_t1"]), "svr": float(r["pred_ganador"]),
                                           "persistencia": float(r["pred_persistencia"])})
 
-    out = {"pareado": pareado, "impacto": impacto, "modelos": modelos, "importancia": importancia,
+    out = {"pareado": pareado, "impacto": impacto, "descomposicion": descomposicion, "modelos": modelos, "importancia": importancia,
            "aforo": aforo, "sim_base": sim, "prediccion": pred}
     a.out.parent.mkdir(parents=True, exist_ok=True)
     a.out.write_text("// Generado por web/tools/csv_a_web.py — no editar a mano\nwindow.RESULTADOS = "

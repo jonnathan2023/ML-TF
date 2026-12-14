@@ -2,9 +2,12 @@
 
 Página estática (HTML + JS, sin backend ni librerías) que muestra la simulación de SUMO del cruce y compara
 el **semáforo de tiempo fijo** con el **semáforo adaptativo con ML**. El nombre del modelo del controlador
-se lee de `metadata.modelo_ganador` del JSON (hoy `SVR (RBF)`); no está escrito a mano en la web.
+se lee de `metadata.modelo_ganador` del JSON (hoy `Random Forest`, el ganador en SUMO); no está escrito a mano en la web.
 
-Los datos salen de `data/datos_simulacion_web.json` (versionado en el repo), que exporta `exportar_web_json.py` directamente desde SUMO.
+Los datos salen de `data/datos_simulacion_web.json` (versionado en el repo). Lo genera `web/tools/exportar_web_rf.py`, que reutiliza
+`src/exportar_web_json.py` sin modificarlo: KPIs = promedio de las 3 semillas de `data/evaluacion_pareada_15min.csv`,
+clips de fijo, sin ML y con ML (Random Forest, `models/modelo_rf_15m.joblib`) para los 6 escenarios, semilla 301.
+Regenerarlo (necesita SUMO, ~3 min): `python web/tools/exportar_web_rf.py` y luego `python web/tools/json_a_js.py`.
 La web **no modifica** ese JSON: solo lo lee.
 
 ## Cómo abrirla
@@ -38,14 +41,14 @@ Si cambian los CSV del repo que usan las secciones *El cruce* (aforos), *¿Cómo
 | El cruce | `geometria.calles`, `geometria.semaforos`, `geometria.hitos_san_borja` | demanda del día y datos por acceso: CSV `aforo_dia_continuo_15min.csv` (si falta, usa `curva_diurna_base_15min`) |
 | Simulador | `escenarios.*.clip_vivo.{fijo,con_ml}`, `escenarios.*.kpis` | ver abajo |
 | ¿Cómo decide? | `metadata.ventana_control_min`, `metadata.modelo_ganador`, un reparto real del clip | gráfico de predicción: CSV `predicciones_test_ml.csv` (rotulado con el mejor modelo de `resultados_modelos_ml.csv`) |
-| Resultados | `escenarios.*.kpis` (fijo, sin_ml, con_ml, lgbm), `resumen_anual` | el reparto de días del año está copiado de `src/exportar_web_json.py` (`pesos`) en `js/secciones.js` (`DIAS`) |
+| Resultados | `escenarios.*.kpis` (fijo, sin_ml, con_ml, hgb, svr), `resumen_anual`; CSV `descomposicion_anual_15min.csv` (reparto del beneficio) | el reparto de días del año está copiado de `src/exportar_web_json.py` (`pesos`) en `js/secciones.js` (`DIAS`) |
 | Modelos | — | CSV `resultados_modelos_ml.csv` |
 
 ### Simulador
 
 - **Vista lado a lado** (tiempo fijo vs con ML) o **individual** (fijo / sin ML / con ML). Un modo sin clip
-  en el JSON sale desactivado: hoy no hay clip `sin_ml`, y *Sobrecarga de buses* y *Evento San Borja* no
-  traen `clip_vivo` (`tiene_clip_vivo: false`), así que muestran solo los KPIs del día.
+  en el JSON sale desactivado. Hoy los 6 escenarios traen clips de los tres modos (mañana para los cotidianos
+  y el túnel; 17:30 para buses y 18:00 para el evento, cuando ocurren esas contingencias).
 - La línea de tiempo cubre el clip (181 cuadros = 3 min a 1 FPS) y se repite. Velocidades x1, x2, x4, x10.
 - El JSON trae las posiciones `[x, y, ángulo, tipo]` cada 1 s **sin id de vehículo**; para animar suave
   entre segundos la web empareja cada vehículo con el más cercano del mismo tipo en el cuadro siguiente
@@ -73,6 +76,7 @@ web/
 │   ├── datos_simulacion.js   # ← generado por tools/json_a_js.py (no editar)
 │   └── resultados.js         # ← generado por tools/csv_a_web.py (no editar)
 └── tools/
+    ├── exportar_web_rf.py   # SUMO → data/datos_simulacion_web.json
     ├── json_a_js.py
     └── csv_a_web.py
 ```
@@ -83,8 +87,9 @@ web/
 |---|---|---|
 | `fijo` | Tiempo fijo | 42 s de verde por eje + 3 s de amarillo, ciclo de 90 s |
 | `sin_ml` | Adaptativo sin ML (persistencia) | misma regla de reparto, pero supone que en la próxima ventana llega la misma carga que en la actual (`controlador_adaptativo.py`, modo `adaptativo_reactivo`) |
-| `con_ml` | Adaptativo con ML (SVR) | la regla de reparto con la carga predicha por el modelo (`exportar_web_json.py` usa `SVR_15m`) |
-| `lgbm` | Con HistGradientBoosting | lo mismo con `HistGradientBoostingRegressor` de scikit-learn (el repo lo llama "LightGBM", pero no usa esa librería) |
+| `con_ml` | Con ML (Random Forest) | la regla de reparto con la carga predicha por `models/modelo_rf_15m.joblib` (protocolo `ml_rf`) |
+| `hgb` (alias `lgbm`) | Con HistGradientBoosting | lo mismo con `HistGradientBoostingRegressor` de scikit-learn (el repo lo llama "LightGBM", pero no usa esa librería) |
+| `svr` | Con SVR | lo mismo con `models/modelo_svr_15m.joblib` |
 
 Regla de reparto (`calcular_tiempos_semaforo`): demanda por eje = el acceso más cargado del eje; ciclo de
 52–72 s si la carga total esperada es ≤ 580 UCP por 5 min y de 72–94 s si es mayor; verde útil = ciclo − 6 s,

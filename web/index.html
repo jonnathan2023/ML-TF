@@ -65,7 +65,7 @@
   <section id="simulador">
     <p class="ey rv">02 · El simulador</p>
     <h2 class="rv d1">Mismo tráfico, <em>dos semáforos</em></h2>
-    <p class="lead rv d2">Clips reales de SUMO: los mismos vehículos llegan a ambos cruces. A la izquierda, el semáforo de tiempo fijo; a la derecha, el que reparte el verde con la predicción del <span class="m-ctrl">SVR</span>. Los autos en gris oscuro están detenidos: así se ve la cola.</p>
+    <p class="lead rv d2">Clips reales de SUMO: los mismos vehículos llegan a ambos cruces. A la izquierda, el semáforo de tiempo fijo; a la derecha, el que reparte el verde con la predicción del <span class="m-ctrl">Random Forest</span>. Los autos en gris oscuro están detenidos: así se ve la cola.</p>
 
     <div class="controles rv d2">
       <div class="grupo"><label>Escenario</label><span id="esc-botones" class="grupo"></span></div>
@@ -139,15 +139,15 @@
     <p class="ey rv">03 · ¿Cómo decide el semáforo?</p>
     <h2 class="rv d1">Predecir, <em>repartir</em>, aplicar</h2>
     <div class="pasos">
-      <div class="paso rv d1"><div class="num">1</div><h3>Predice</h3><p class="mu">Cada <span id="ventana-min">15</span> minutos, el <span class="m-ctrl">SVR</span> estima la carga (en unidades de coche patrón, UCP) que llegará a cada uno de los 4 accesos. El adaptativo <em>sin ML</em> usa la misma regla, pero supone que llegará lo mismo que en la ventana actual (persistencia).</p></div>
-      <div class="paso rv d2"><div class="num">2</div><h3>Reparte</h3><p class="mu">El ciclo va de 52 a 72 s con tráfico normal y de 72 a 94 s si la carga esperada pasa de 580 UCP por 5 min. El verde útil (ciclo − 6 s de amarillos) se divide según el acceso más cargado de cada eje, con un mínimo de 18 s por eje.</p>
+      <div class="paso rv d1"><div class="num">1</div><h3>Predice</h3><p class="mu">Cada <span id="ventana-min">15</span> minutos, el <span class="m-ctrl">Random Forest</span> estima la carga (en unidades de coche patrón, UCP) que llegará a cada uno de los 4 accesos. El adaptativo <em>sin ML</em> usa la misma regla, pero supone que llegará lo mismo que en la ventana actual (persistencia).</p></div>
+      <div class="paso rv d2"><div class="num">2</div><h3>Reparte</h3><p class="mu">El ciclo va de 52 a 72 s con tráfico normal y de 72 a 94 s si la carga esperada pasa de 580 UCP por 5 min (la predicción de 15 min se lleva a esa escala). El verde útil (ciclo − 6 s de amarillos) se divide según el acceso más cargado de cada eje, con un mínimo de 18 s por eje.</p>
         <div class="formula">verde<sub>JP</sub> = (C − 6) · D<sub>JP</sub> / (D<sub>JP</sub> + D<sub>Av</sub>)</div>
         <p class="mu" style="font-size:.78em" id="ej-reparto"></p></div>
       <div class="paso rv d3"><div class="num">3</div><h3>Aplica</h3><p class="mu">Los dos semáforos del puente cambian sus tiempos al empezar el siguiente ciclo, sin cortar una fase a medias.</p></div>
     </div>
     <div class="rv">
       <h3>Predicción de <span class="m-pred">HistGradientBoosting</span> frente a la carga real</h3>
-      <p class="mu" style="font-size:.8em">Conjunto de prueba del mejor modelo en predicción (día base, mañana, ventanas de 5 min; <code>data/predicciones_test_ml.csv</code>). Pasa el mouse por el gráfico.</p>
+      <p class="mu" style="font-size:.8em">Conjunto de prueba del mejor modelo en predicción (día base completo 06:30–20:00, bloques de 15 min, semilla nueva 101; <code>data/predicciones_test_ml.csv</code>). El controlador usa el <span class="m-ctrl">Random Forest</span>, que rinde mejor dentro del semáforo. Pasa el mouse por el gráfico.</p>
       <div class="tabs" id="tabs-pred"></div>
       <svg class="graf" id="g-pred" viewBox="0 0 1000 300"></svg>
     </div>
@@ -157,7 +157,7 @@
   <section id="resultados" class="borrador">
     <p class="ey rv">04 · Resultados</p>
     <h2 class="rv d1">Menos espera, <em>todo el día</em></h2>
-    <p class="lead rv d2" style="margin-bottom:1.6em">Cada escenario se simuló de 06:30 a 20:00 con la misma demanda para los cuatro semáforos: tiempo fijo, adaptativo sin ML (persistencia), adaptativo con <span class="m-ctrl">SVR</span> y adaptativo con HistGradientBoosting. Por ahora es una sola semilla (301).</p>
+    <p class="lead rv d2" style="margin-bottom:1.6em">Cada escenario se simuló de 06:30 a 20:00 con la misma demanda para los cinco protocolos: tiempo fijo, adaptativo sin ML (persistencia) y adaptativo con los tres mejores modelos (<span class="m-ctrl">Random Forest</span>, HistGradientBoosting y SVR). Cada valor es el promedio de 3 semillas nuevas (301–303): 90 jornadas simuladas.</p>
     <div class="destacados" id="destacados"></div>
     <div class="dos" style="align-items:start">
       <div class="rv">
@@ -189,7 +189,7 @@
         <ul class="lista fut" style="margin-top:1.4em">
           <li id="mejor-modelo"></li>
           <li id="svr-vs-lgbm"></li>
-          <li>Predecir un poco mejor no garantiza menos espera: las diferencias de error son pequeñas y lo que decide es cómo rinde cada modelo dentro del semáforo. Por eso el controlador usa el <span class="m-ctrl">SVR</span> (◆ en el gráfico).</li>
+          <li>Predecir un poco mejor no garantiza menos espera: las diferencias de error son pequeñas y lo que decide es cómo rinde cada modelo dentro del semáforo. Por eso el controlador usa el <span class="m-ctrl">Random Forest</span> (◆ en el gráfico).</li>
         </ul>
         <p class="mu" style="font-size:.75em;margin-top:1em">El gráfico usa <code>data/resultados_modelos_ml.csv</code> del repo; se actualiza con <code>csv_a_web.py</code> cuando cambie.</p>
       </div>
@@ -203,9 +203,9 @@
     <div class="crisp rv d2">
       <div><b>1</b><strong>Negocio</strong>Reducir la espera en un cruce crítico de Lima</div>
       <div><b>2</b><strong>Datos</strong>Aforos oficiales de San Borja (dic. 2025)</div>
-      <div><b>3</b><strong>Preparación</strong>Microsimulación SUMO, ventanas de 5 min en UCP</div>
+      <div><b>3</b><strong>Preparación</strong>Microsimulación SUMO del día completo, bloques de 15 min en UCP</div>
       <div><b>4</b><strong>Modelado</strong><span id="crisp-modelos">HistGradientBoosting, SVR, Random Forest, MLP, KNN y árbol</span></div>
-      <div><b>5</b><strong>Evaluación</strong>120 corridas pareadas, t-test y Wilcoxon</div>
+      <div><b>5</b><strong>Evaluación</strong>90 jornadas en SUMO (5 protocolos × 6 escenarios × 3 semillas), t-test y Wilcoxon</div>
       <div><b>6</b><strong>Despliegue</strong>Control en tiempo real vía TraCI</div>
     </div>
     <div class="dos" style="align-items:start">
@@ -214,7 +214,8 @@
         <li>Un solo cruce; no se modela la coordinación con los semáforos vecinos.</li>
         <li>Los sensores se asumen perfectos (lazos inductivos simulados).</li>
         <li>El modelo se entrenó con datos del semáforo de tiempo fijo y se aplica en el adaptativo.</li>
-        <li>Los resultados del día completo usan una sola semilla (301) por ahora; faltan los promedios con varias semillas.</li>
+        <li>Son 3 semillas por escenario: alcanzan para el t-test pareado, pero el Wilcoxon con n = 3 no puede bajar de p = 0,25.</li>
+        <li>Los clips animados muestran una sola semilla (301); los KPIs son el promedio de las tres.</li>
       </ul></div>
       <div class="rv d1"><h3>Trabajo futuro</h3><ul class="lista fut" style="margin-top:.8em">
         <li>Sensores o cámaras reales en el cruce.</li>

@@ -113,7 +113,7 @@
     $("#kpi-vs-sinml").textContent = signo(K.mejora_ml_vs_sin_ml_pct);
     $("#kpi-co2").textContent = U.fmt(f.co2_kg - m.co2_kg) + " kg";
     $("#kpi-p95").textContent = `${U.fmt(f.espera_p95_s)} → ${U.fmt(m.espera_p95_s)} s`;
-    $("#kpi-esperas").innerHTML = [["Fijo", f], ["Sin ML", s], ["Con ML", m], [U.MODELO_ALT, K.lgbm]]
+    $("#kpi-esperas").innerHTML = [["Fijo", f], ["Sin ML", s], ["Con ML", m], [U.MODELO_ALT, K.hgb || K.lgbm], ["SVR", K.svr]]
       .filter(([, k]) => k).map(([n, k]) => `<span${n === "Con ML" ? ' class="acc"' : ""}>${n} <b>${U.fmt(k.espera_media_s, 1)} s</b></span>`).join("");
   }
 
@@ -170,7 +170,7 @@
 
   function iniciar(datos) {
     D = datos;
-    MODOS.con_ml = `Adaptativo con ML (${U.modeloCtrl(D)})`;
+    MODOS.con_ml = `Con ML (${U.modeloCtrl(D)})`;
     const L = D.geometria.limites;
     VISTAS = { cruce: { x0: -190, y0: -150, x1: 190, y1: 150 }, completa: { x0: L.xmin, y0: L.ymin, x1: L.xmax, y1: L.ymax } };
     ["acc", "rojo", "ambar", "via", "via2"].forEach((k) => (col[k] = U.css("--" + k)));

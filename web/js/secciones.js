@@ -5,7 +5,7 @@
   const R = window.RESULTADOS; // CSV del repo (aforos, predicciones, modelos) — web/tools/csv_a_web.py
   let D; // datos_simulacion_web.json (SUMO)
   const NS = "http://www.w3.org/2000/svg";
-  const col = () => ({ acc: U.css("--acc"), ink: U.css("--ink"), mu: U.css("--mu"), gris: "#b9b9b3", gris2: "#7d7d77", gris3: "#4b4b47", ln: U.css("--ln") });
+  const col = () => ({ acc: U.css("--acc"), ink: U.css("--ink"), mu: U.css("--mu"), gris: "#b9b9b3", gris2: "#7d7d77", gris3: "#4b4b47", gris4: "#dcdcd6", ln: U.css("--ln") });
 
   // ---------------- tooltip compartido
   const tip = document.createElement("div"); tip.className = "tip"; document.body.appendChild(tip);
@@ -126,14 +126,14 @@
       if (!a) { box.innerHTML = '<p class="vacio">Pasa el mouse (o toca) un acceso del cruce para ver sus datos.</p>'; return; }
       const oficial = a.k === "JP_BAJA_EO" && R.aforo.MOV1_AUXILIAR_JP_EO;
       const filas = oficial ? R.aforo.MOV1_AUXILIAR_JP_EO : R.sim_base[a.k] || [];
-      const per = oficial ? "15 min" : "5 min";
+      const per = "15 min";
       const tot = (f) => (oficial ? f.total : f.autos + f.buses + f.motos + f.camiones);
       const pico = filas.reduce((m, f) => (!m || tot(f) > tot(m) ? f : m), null);
       if (!pico) { box.innerHTML = ""; return; }
       box.innerHTML = `
         <p class="ey">${a.eje === "jp" ? "Eje Javier Prado" : "Eje Aviación"} · <b>${a.k}</b></p>
         <h3>${a.nombre}</h3>
-        <p class="mu" style="font-size:.8em;margin:.4em 0 1em">${oficial ? "Aforo oficial de San Borja, jueves 18/12/2025 (tramos sin aforo imputados con PCHIP)" : "Simulación base en SUMO (jueves)"} · vehículos cada ${per}</p>
+        <p class="mu" style="font-size:.8em;margin:.4em 0 1em">${oficial ? "Aforo oficial de San Borja, jueves 18/12/2025 (tramos sin aforo imputados con PCHIP)" : "Simulación base en SUMO (jueves, día completo)"} · vehículos cada ${per}</p>
         <div class="grid" style="grid-template-columns:repeat(3,1fr)">
           <div class="card"><b class="n">${U.fmt(pico.autos)}</b><div class="k">autos y camionetas</div></div>
           <div class="card"><b class="n">${U.fmt(pico.buses)}</b><div class="k">buses</div></div>
@@ -258,7 +258,7 @@
       el("text", { x: m.l - 6, y: Y(v) + 4, "text-anchor": "end" }, svg).textContent = U.fmt(v);
     }
     el("text", { x: m.l, y: m.t - 6 }, svg).textContent = "carga en UCP de la ventana siguiente";
-    datos.forEach((d, i) => { if (i % 6 === 0) el("text", { x: X(i), y: H - 6, "text-anchor": "middle" }, svg).textContent = d.h; });
+    datos.forEach((d, i) => { if (d.h.endsWith(":00") && +d.h.slice(0, 2) % 2 === 0) el("text", { x: X(i), y: H - 6, "text-anchor": "middle" }, svg).textContent = d.h; });
     const camino = (k) => datos.map((d, i) => (i ? "L" : "M") + X(i).toFixed(1) + " " + Y(d[k]).toFixed(1)).join(" ");
     const real = el("path", { d: camino("real"), fill: "none", stroke: c.gris2, "stroke-width": 2 }, svg);
     const svr = el("path", { d: camino("svr"), fill: "none", stroke: c.acc, "stroke-width": 2 }, svg);
@@ -282,19 +282,19 @@
   }
 
   // ---------------- resultados (KPIs del JSON: día completo 06:30–20:00)
-  const SERIES = [["fijo", "Tiempo fijo", "gris"], ["sin_ml", "Adaptativo sin ML", "gris2"], ["con_ml", "Con ML (SVR)", "acc"], ["lgbm", "Con " + U.MODELO_ALT, "gris3"]]; // con_ml se renombra en iniciar()
+  const SERIES = [["fijo", "Tiempo fijo", "gris"], ["sin_ml", "Adaptativo sin ML", "gris2"], ["con_ml", "Con ML (Random Forest)", "acc"], ["hgb", "Con " + U.MODELO_ALT, "gris3"], ["svr", "Con SVR", "gris4"]]; // con_ml se renombra en iniciar()
   function resultados() {
     const E = D.escenarios, c = col(), A = D.resumen_anual;
     const base = E.Base_Jueves || Object.values(E)[0], alta = E.Demanda_Alta;
-    const nMejora = Object.values(E).filter((e) => e.kpis.mejora_ml_vs_fijo_pct > 0).length;
+    const nMejora = Object.values(E).filter((e) => e.kpis.mejora_ml_vs_sin_ml_pct > 0).length;
     $("#destacados").innerHTML = `
-      <div class="card acc rv"><b class="n">${pct(base.kpis.mejora_ml_vs_fijo_pct)}</b><div class="k">espera en un día normal (${base.titulo.toLowerCase()})</div></div>
+      <div class="card acc rv"><b class="n">${pct(base.kpis.mejora_ml_vs_fijo_pct)}</b><div class="k">espera en un día normal (${base.titulo.replace(/\s*\(.*\)$/, "").toLowerCase()})</div></div>
       ${alta ? `<div class="card rv d1"><b class="n">${pct(alta.kpis.mejora_ml_vs_fijo_pct)}</b><div class="k">espera con demanda alta</div></div>` : ""}
-      <div class="card rv d2"><b class="n">${nMejora}/${Object.keys(E).length}</b><div class="k">escenarios en que el ML espera menos que el fijo</div></div>
-      <div class="card rv d3"><b class="n">${U.fmt(A.ahorro_total_ml_vs_fijo.espera_horas)} h</b><div class="k">de espera ahorradas al año en un solo cruce</div></div>`;
+      <div class="card rv d2"><b class="n">${nMejora}/${Object.keys(E).length}</b><div class="k">escenarios en que el ${U.modeloCtrl(D)} espera menos que el adaptativo sin ML</div></div>
+      <div class="card rv d3"><b class="n">${U.fmt(A.ahorro_total_ml_vs_fijo.espera_horas)} h</b><div class="k">(horas-vehículo) de espera ahorradas al año en un solo cruce</div></div>`;
     // barras agrupadas por escenario
     const svg = $("#g-res"); svg.innerHTML = "";
-    const lista = Object.values(E), fila = 70, bar = 12, W = 680, m = { l: 200, r: 70, t: 24, b: 6 }, H = m.t + lista.length * fila + m.b;
+    const lista = Object.values(E), fila = 84, bar = 12, W = 680, m = { l: 200, r: 70, t: 24, b: 6 }, H = m.t + lista.length * fila + m.b;
     svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
     const max = Math.max(...lista.flatMap((e) => SERIES.map(([k]) => (e.kpis[k] ? e.kpis[k].espera_media_s : 0)))) * 1.05;
     const X = (v) => m.l + (v / max) * (W - m.l - m.r);
@@ -317,22 +317,25 @@
     new IntersectionObserver((en, o) => { if (en[0].isIntersecting) { svg.querySelectorAll("rect[data-w]").forEach((r) => r.setAttribute("width", r.dataset.w)); o.disconnect(); } }, { threshold: 0.2 }).observe(svg);
     $("#leyenda-res").innerHTML = SERIES.map(([, n, cc]) => `<span><i style="background:${c[cc]}"></i>${n}</span>`).join("");
     // tabla por escenario
-    $("#t-impacto").innerHTML = `<tr><th>Escenario</th><th>Espera fijo</th><th>Espera ML</th><th>Mejora</th><th>CO₂ evitado</th></tr>` +
-      lista.map((e) => { const K = e.kpis; return `<tr><td>${e.titulo.replace(/^Estrés \d: /, "")}</td><td>${U.fmt(K.fijo.espera_media_s, 1)} s</td><td>${U.fmt(K.con_ml.espera_media_s, 1)} s</td><td>${pct(K.mejora_ml_vs_fijo_pct)}</td><td>${U.fmt(K.fijo.co2_kg - K.con_ml.co2_kg)} kg</td></tr>`; }).join("");
-    const gana = lista.filter((e) => e.kpis.lgbm && e.kpis.con_ml.espera_media_s <= e.kpis.lgbm.espera_media_s).length;
-    $("#svr-vs-lgbm").textContent = `Dentro del semáforo, el ${U.modeloCtrl(D)} (el que usa el controlador) deja menos espera que ${U.MODELO_ALT} en ${gana} de ${lista.length} escenarios.`;
+    $("#t-impacto").innerHTML = `<tr><th>Escenario</th><th>Espera fijo</th><th>Sin ML</th><th>Con ML</th><th>Mejora</th><th>CO₂ evitado</th></tr>` +
+      lista.map((e) => { const K = e.kpis; return `<tr><td>${e.titulo.replace(/^Estrés \d: /, "")}</td><td>${U.fmt(K.fijo.espera_media_s, 1)} s</td><td>${U.fmt(K.sin_ml.espera_media_s, 1)} s</td><td>${U.fmt(K.con_ml.espera_media_s, 1)} s</td><td>${pct(K.mejora_ml_vs_fijo_pct)}</td><td>${U.fmt(K.fijo.co2_kg - K.con_ml.co2_kg)} kg</td></tr>`; }).join("");
+    const alt = (k) => lista.filter((e) => e.kpis[k] && e.kpis.con_ml.espera_media_s <= e.kpis[k].espera_media_s).length;
+    $("#svr-vs-lgbm").textContent = `Dentro del semáforo, el ${U.modeloCtrl(D)} (el que usa el controlador) deja menos espera que ${U.MODELO_ALT} en ${alt("hgb")} de ${lista.length} escenarios y que el SVR en ${alt("svr")} de ${lista.length}.`;
     // proyección anual
     const T = A.ahorro_total_ml_vs_fijo, P = A.ahorro_adicional_puro_ml;
+    // reparto del beneficio anual (data/descomposicion_anual_15min.csv): regla adaptativa sola vs aporte del ML
+    const DC = R.descomposicion || [], desc = DC.length >= 3 ? { ml: DC[1], tot: DC[2] } : null;
     $("#anual").innerHTML = `
-      <div class="card"><b class="n">${U.fmt(T.espera_horas)} h</b><div class="k">de espera ahorradas al año (ML vs fijo)</div></div>
+      <div class="card"><b class="n">${U.fmt(T.espera_horas)} h</b><div class="k">(horas-vehículo) de espera ahorradas al año (ML vs fijo)</div></div>
       <div class="card"><b class="n">${U.fmt(T.co2_ton, 1)} t</b><div class="k">de CO₂ evitadas al año</div></div>
       <div class="card"><b class="n">${U.fmt(T.combustible_L)} L</b><div class="k">de combustible ahorrados al año</div></div>
-      <div class="card acc"><b class="n">${U.fmt(P.espera_horas)} h</b><div class="k">de ese ahorro se deben solo a la predicción (ML vs adaptativo sin ML)</div></div>`;
+      <div class="card acc"><b class="n">${U.fmt(P.espera_horas)} h</b><div class="k">de ese ahorro se deben solo a la predicción (ML vs adaptativo sin ML)</div></div>` +
+      (desc ? `<div class="card"><b class="n">S/ ${U.fmt(desc.tot["Beneficio económico (S/ / año)"])}</b><div class="k">de beneficio económico al año; el ML aporta el ${U.fmt(desc.ml["Participación (%)"], 1)}% (tiempo, combustible y CO₂)</div></div>` : "");
     // supuesto de la proyección (src/exportar_web_json.py): 365 días repartidos entre los 6 escenarios
     const DIAS = { Base_Jueves: 180, Demanda_Alta: 80, Demanda_Baja: 55, Estres_Tunel: 17, Estres_Buses: 17, Estres_Evento_SanBorja: 16 };
     $("#anual-nota").textContent = "Supuesto: 365 días al año repartidos entre los escenarios — " +
       Object.entries(DIAS).filter(([k]) => E[k]).map(([k, d]) => `${E[k].titulo.replace(/^Estrés \d: /, "").replace(/\s*\(.*\)$/, "")} ${d} d`).join(" · ") +
-      ". Se multiplica la espera media por los vehículos de cada día simulado.";
+      ". Se multiplica la espera media (promedio de 3 semillas) por los vehículos de cada día simulado.";
   }
 
   // ---------------- modelos (CSV del repo)
@@ -357,7 +360,7 @@
       });
       el("text", { x: m.l, y: H - 4 }, svg).textContent = "Error medio absoluto (UCP) — menos es mejor";
     };
-    [["MAE_Test", "Prueba estándar"], ["MAE_Estres", "Prueba de estrés"]].forEach(([k, n]) => {
+    [["MAE_Test", "Prueba estándar"], ["MAE_Estres", "Estrés (todo)"], ["MAE_Tunel", "Túnel"], ["MAE_Buses", "Buses"], ["MAE_Evento", "Evento"]].filter(([k]) => M[0] && k in M[0]).forEach(([k, n]) => {
       const b = document.createElement("button"); b.className = "bt"; b.dataset.k = k; b.textContent = n; b.onclick = () => pintar(k); tabs.appendChild(b);
     });
     pintar("MAE_Test");
@@ -390,7 +393,7 @@
       document.querySelectorAll(".m-ctrl").forEach((n) => (n.textContent = U.modeloCtrl(D)));
       fondo(); portada(); cruce(); diurna(); decide(); resultados(); modelos(); navegacion();
       const meta = D.metadata || {};
-      $("#estado-datos").textContent = meta.estado ? `Datos: ${meta.estado.replace(/_/g, " ")}. ${meta.nota || ""}` : "";
+      $("#estado-datos").textContent = meta.nota ? `Datos: ${meta.nota}` : meta.estado ? `Datos: ${meta.estado.replace(/_/g, " ")}.` : "";
     }
   };
 })();
