@@ -3,6 +3,9 @@
 **Intersección Av. Javier Prado Este × Av. Aviación (San Borja, Lima, Perú)**  
 *Nodo Estación La Cultura · C.C. La Rambla · Gran Teatro Nacional · Biblioteca Nacional*
 
+> **🌐 Página web (simulador interactivo):** https://jonnathan2023.github.io/Semaforo-TF/web/  
+> **🎤 Presentación:** https://jonnathan2023.github.io/Semaforo-TF/presentacion/presentacion.html
+
 Proyecto de investigación aplicada bajo enfoque **CRISP-DM** que integra **aforos vehiculares oficiales de San Borja (diciembre 2025)**, **microsimulación continua de jornada completa (`13.5 h`, `06:30 a 20:00`) en Eclipse SUMO**, **predicción a 15 minutos en Unidades de Coche Patrón (UCP)** con **6 modelos de *Machine Learning*** y **validación en lazo cerrado vía TraCI** comparando **5 protocolos** (`Tiempo Fijo`, `Adaptativo sin ML` y el **Top 3 ML**).
 
 ---
