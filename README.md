@@ -61,8 +61,9 @@ Se confirma que el líder offline (`LightGBM`) no necesariamente gana dentro del
 │   ├── modelos_ml.py                             # Pipeline CRISP-DM y entrenamiento de los 6 modelos ML (15 min)
 │   ├── controlador_adaptativo.py                 # Regla proporcional UCP + TraCI y evaluación de los 5 protocolos
 │   ├── analisis_impacto.py                       # Pruebas pareadas, descomposición anual y valorización en S/
-│   ├── exportar_web_json.py                      # Exportador JSON para visualización web interactiva
-│   └── construir_informe_notebook.py             # Generador reproducible del cuaderno maestro
+│   └── exportar_web_json.py                      # Exportador JSON para visualización web interactiva
+├── web/                                          # Aplicativo web estático interactivo (simulador SUMO + resultados)
+├── presentacion/                                 # Diapositivas de la presentación final (HTML)
 ├── data/                                         # Datasets de 15 min y resultados consolidados (CSV / JSON)
 ├── models/
 │   ├── modelo_rf_15m.joblib                      # Random Forest (Ganador en SUMO)
@@ -91,9 +92,8 @@ pip install -r requirements.txt
 
 ### 2. Ver o re-ejecutar el Informe Final
 El informe completo está listo con todas sus salidas en [`notebooks/Informe_Final_Proyecto_ML_Trafico.ipynb`](notebooks/Informe_Final_Proyecto_ML_Trafico.ipynb).  
-Para regenerarlo y re-ejecutarlo desde cero usando los resultados cacheados en `data/`:
+Para re-ejecutarlo desde cero usando los resultados cacheados en `data/`:
 ```bash
-python src/construir_informe_notebook.py
 jupyter nbconvert --to notebook --execute --inplace notebooks/Informe_Final_Proyecto_ML_Trafico.ipynb
 ```
 
