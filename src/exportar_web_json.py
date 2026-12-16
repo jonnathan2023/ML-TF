@@ -83,20 +83,23 @@ def _extraer_geometria(net_path: Path) -> tuple[dict, float, float]:
     return geom, cx, cy
 
 
-def _luz_eje(estado_tl: str, indice_avi: int = 0) -> tuple[str, str]:
-    """Simplifica la cadena de estado de TraCI a ('G'|'Y'|'R') para Aviación y Javier Prado."""
-    if not estado_tl:
+def _luz_eje(estado_tl: str, indice_avi: int = 8) -> tuple[str, str]:
+    """
+    Traduce la cadena de estado de TraCI en J_IZQ a ('G'|'Y'|'R') para (Av. Aviación, Javier Prado).
+    En J_IZQ: idx 1 = jp_baja_norte_2 (Javier Prado), idx 8 = avi_izq_in (Av. Aviación).
+    """
+    if not estado_tl or len(estado_tl) <= indice_avi:
         return "R", "R"
-    ch0 = estado_tl[indice_avi].upper()
-    if ch0 == "G":
-        return "G", "R"
-    if ch0 == "Y":
-        return "Y", "R"
-    if "G" in estado_tl.upper():
-        return "R", "G"
-    if "Y" in estado_tl.upper():
-        return "R", "Y"
-    return "R", "R"
+
+    def _norm(ch: str) -> str:
+        c = ch.upper()
+        if c == "G":
+            return "G"
+        if c == "Y":
+            return "Y"
+        return "R"
+
+    return _norm(estado_tl[indice_avi]), _norm(estado_tl[1])
 
 
 def _grabar_clip_worker(args: tuple[str, str, str | None, int, int, int, float, float]) -> tuple[str, str, list[dict], list[dict]]:
