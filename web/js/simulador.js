@@ -5,7 +5,8 @@
   const MODOS = { fijo: "Tiempo fijo", sin_ml: "Adaptativo sin ML", con_ml: "Adaptativo con ML" }; // con_ml se completa con el modelo del JSON
   let D, VISTAS;
 
-  const st = { esc: null, vista: "lado", indiv: "con_ml", zoom: "cruce", t: 0, vel: 1, play: false, clips: {}, visible: false, yaArranco: false };
+  const ESCENARIOS_DEMO = ["Base_Jueves", "Estres_Tunel"];
+  const st = { esc: null, t: 0, vel: 10, play: false, clips: {}, visible: false, yaArranco: false };
   const paneles = []; // {vista, modo, raiz}
   const buf = [];
   const col = {};
@@ -24,15 +25,10 @@
   const marcar = (cont, k) => cont.querySelectorAll("button").forEach((b) => b.classList.toggle("a", b.dataset.k === k));
 
   function construir() {
-    botones($("#esc-botones"), Object.entries(D.escenarios).map(([k, e]) => [k, e.titulo.replace(/^Estrés \d: /, ""), false, e.descripcion + (e.tiene_clip_vivo ? "" : " (sin clip en vivo: solo KPIs)")]), elegirEscenario);
-    botones($("#vista-botones"), [["lado", "Lado a lado"], ["indiv", "Individual"]], (k) => { st.vista = k; aplicarVista(); });
-    botones($("#indiv-botones"), Object.entries(MODOS).map(([k, n]) => [k, n.replace("Adaptativo ", "").replace(/\s*\(.*\)$/, "")]), (k) => { st.indiv = k; aplicarVista(); });
-    botones($("#vel-botones"), [[1, "x1"], [2, "x2"], [4, "x4"], [10, "x10"]], (k) => { st.vel = +k; marcar($("#vel-botones"), String(k)); });
-    botones($("#zoom-botones"), [["cruce", "Cruce"], ["completa", "Completa"]], (k) => {
-      st.zoom = k; marcar($("#zoom-botones"), k);
-      paneles.forEach((p) => { p.vista.caja = VISTAS[k]; p.vista.redimensionar(); }); dibujar();
-    });
-    marcar($("#vel-botones"), "1"); marcar($("#zoom-botones"), "cruce");
+    const lista = ESCENARIOS_DEMO.filter((k) => D.escenarios[k]).map((k) => [k, D.escenarios[k].titulo.replace(/^Estrés \d: /, ""), false, D.escenarios[k].descripcion]);
+    botones($("#esc-botones"), lista, elegirEscenario);
+    botones($("#vel-botones"), [[1, "x1"], [2, "x2"], [4, "x4"], [10, "x10"], [20, "x20"]], (k) => { st.vel = +k; marcar($("#vel-botones"), String(k)); });
+    marcar($("#vel-botones"), String(st.vel));
     $("#play").onclick = () => alternar();
     const sl = $("#linea-clip");
     sl.addEventListener("input", () => { st.t = +sl.value; dibujar(); });
@@ -49,24 +45,12 @@
   }
 
   function aplicarVista() {
-    marcar($("#vista-botones"), st.vista);
-    $("#indiv-grupo").style.display = st.vista === "indiv" ? "" : "none";
-    const e = D.escenarios[st.esc];
-    // en individual: solo modos con clip
-    $("#indiv-botones").querySelectorAll("button").forEach((b) => {
-      const hay = e.clip_vivo && e.clip_vivo[b.dataset.k];
-      b.disabled = !hay; b.title = hay ? "" : "El JSON no trae clip en vivo para este modo";
-    });
-    if (st.vista === "indiv" && !(e.clip_vivo && e.clip_vivo[st.indiv])) st.indiv = "con_ml";
-    marcar($("#indiv-botones"), st.indiv);
-    $(".paneles").classList.toggle("uno", st.vista === "indiv");
-    paneles[0].modo = st.vista === "indiv" ? st.indiv : "fijo";
+    paneles[0].modo = "fijo";
     paneles[1].modo = "con_ml";
-    paneles[1].raiz.style.display = st.vista === "indiv" ? "none" : "";
     paneles.forEach((p) => {
       p.raiz.classList.toggle("ml", p.modo === "con_ml");
       p.raiz.querySelector("h3").textContent = MODOS[p.modo];
-      p.raiz.querySelector(".chip").textContent = p.modo === "fijo" ? "42 / 42 s" : p.modo === "con_ml" ? "Machine Learning" : "persistencia";
+      p.raiz.querySelector(".chip").textContent = p.modo === "fijo" ? "42 / 42 s" : "Machine Learning";
       p.raiz.querySelector(".chip").classList.toggle("acc", p.modo === "con_ml");
       requestAnimationFrame(() => { p.vista.redimensionar(); dibujar(); });
     });
@@ -86,9 +70,10 @@
       sl.max = c.dur; sl.disabled = false;
       $("#linea-ini").textContent = c.frames[0].hora.slice(0, 5);
       $("#linea-fin").textContent = c.frames[c.dur].hora.slice(0, 5);
-      $("#clip-info").textContent = `Clip real de ${Math.round(c.dur / 60)} min (${c.frames[0].hora.slice(0, 5)}–${c.frames[c.dur].hora.slice(0, 5)}) dentro del día simulado de 13,5 h.`;
+      const mins = Math.round((c.dur * (c.paso || 1)) / 60);
+      $("#clip-info").textContent = `Clip real de ${mins} min (${c.frames[0].hora.slice(0, 5)}–${c.frames[c.dur].hora.slice(0, 5)}) dentro del día simulado de 13,5 h.`;
     } else { sl.disabled = true; $("#clip-info").textContent = ""; alternar(false); }
-    st.t = Math.min(st.t, c ? c.dur : 0);
+    st.t = 0;
     aplicarVista();
   }
 
@@ -161,7 +146,7 @@
     const dt = Math.min(0.1, (ts - ult) / 1000 || 0); ult = ts;
     const c = st.clips.con_ml || st.clips.fijo;
     if (st.play && c) {
-      st.t += dt * st.vel;
+      st.t += (dt * st.vel) / (c.paso || 1);
       if (st.t > c.dur) st.t = 0; // el clip se repite
       dibujar();
     }
@@ -181,7 +166,7 @@
       if (st.visible && !st.yaArranco) { st.yaArranco = true; alternar(true); }
       if (!st.visible) alternar(false);
     }, { threshold: 0.35 }).observe($(".paneles"));
-    elegirEscenario(Object.keys(D.escenarios)[0]);
+    elegirEscenario(ESCENARIOS_DEMO[0]);
     requestAnimationFrame(bucle);
   }
   window.Simulador = { iniciar };

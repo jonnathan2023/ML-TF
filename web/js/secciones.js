@@ -74,7 +74,7 @@
       const g = v.ctx; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, v.c.width, v.c.height);
       g.drawImage(v.fondo({ bg: "none" }), 0, 0);
       if (clip) {
-        t = (t + dt * 2) % clip.dur;
+        t = (t + (dt * 2) / (clip.paso || 1)) % clip.dur;
         const fr = cuadroClip(clip, t);
         v.semaforos({ avi: fr.luz_avi, jp: fr.luz_jp }, { verde: U.css("--acc"), rojo: U.css("--rojo"), ambar: U.css("--ambar") });
         v.vehiculos(vehiculosClip(clip, t, buf), { colas: false });
@@ -459,7 +459,7 @@
     new IntersectionObserver((es) => { visible = es[0].isIntersecting; }, { threshold: 0.2 }).observe($("#prep-demo"));
     const paso = (ts) => {
       const dt = Math.min(0.08, (ts - ult) / 1000 || 0); ult = ts;
-      if (play && visible) { t = (t + dt * 2) % clip.dur; pintar(); }
+      if (play && visible) { t = (t + (dt * 2) / (clip.paso || 1)) % clip.dur; pintar(); }
       requestAnimationFrame(paso);
     };
     pintar();
