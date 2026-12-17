@@ -15,12 +15,11 @@
 <nav id="nav">
   <a class="marca" href="#portada"><i></i>Semáforo inteligente</a>
   <ul>
-    <li><a href="#cruce">El cruce</a></li>
-    <li><a href="#simulador">Simulador</a></li>
-    <li><a href="#decide">¿Cómo decide?</a></li>
-    <li><a href="#resultados">Resultados</a></li>
-    <li><a href="#modelos">Modelos</a></li>
+    <li><a href="#problema">El problema</a></li>
+    <li><a href="#propuesta">Propuesta</a></li>
     <li><a href="#metodo">Metodología</a></li>
+    <li><a href="#resultados">Evaluación</a></li>
+    <li><a href="#simulador">Despliegue</a></li>
   </ul>
 </nav>
 
@@ -37,33 +36,342 @@
       </div>
     </div>
     <canvas id="mini" aria-label="Dibujo animado del cruce Javier Prado × Aviación"></canvas>
-    <a class="baja" href="#cruce">Bajar</a>
+    <a class="baja" href="#problema">Bajar</a>
   </section>
 
-  <!-- 2 · EL CRUCE -->
-  <section id="cruce">
-    <p class="ey rv">01 · El cruce</p>
-    <h2 class="rv d1">Javier Prado × <em>Aviación</em></h2>
-    <div class="dos">
+  <!-- 2 · EL PROBLEMA -->
+  <section id="problema">
+    <p class="ey rv">01 · El problema</p>
+    <h2 class="rv d1">¿Cuál es el <em>problema</em>?</h2>
+    <p class="lead rv d2">Lima es la ciudad más lenta de la región en hora punta y el cruce <strong>Av. Javier Prado Este × Av. Aviación (San Borja)</strong> colapsa a diario bajo un semáforo de tiempos fijos que no reacciona a la demanda real.</p>
+
+    <div class="prob-kpis rv d2">
+      <div class="card alerta">
+        <b class="n">14.7 km/h</b>
+        <div class="k">Velocidad promedio en Lima a las 8:00 a. m.: la más baja entre capitales evaluadas (TomTom / AAP)</div>
+      </div>
+      <div class="card alerta">
+        <b class="n">S/ 11,115 M</b>
+        <div class="k">Pérdida anual por congestión en Lima; hasta 40% reducible con gestión inteligente de intersecciones (AAP)</div>
+      </div>
+      <div class="card">
+        <b class="n">42 / 42 s</b>
+        <div class="k">Ciclo rígido actual (90 s): entrega siempre la misma luz verde aunque una avenida esté vacía y la otra saturada</div>
+      </div>
+    </div>
+
+    <div class="prob-galeria rv d3">
+      <figure class="prob-foto" data-zoom="img/velocidad_lima_tomtom.jpg">
+        <img src="img/velocidad_lima_tomtom.jpg" alt="Velocidad promedio en hora punta en Latinoamérica (TomTom / AAP)">
+        <figcaption><strong>Lima, última en velocidad (8:00 a. m.):</strong> apenas 14.74 km/h frente a 16.57 km/h en Bogotá o 18.72 km/h en Santiago.</figcaption>
+      </figure>
+      <figure class="prob-foto" data-zoom="img/costo_congestion_aap.jpg">
+        <img src="img/costo_congestion_aap.jpg" alt="Pérdida económica anual por congestión vehicular en Lima según la AAP">
+        <figcaption><strong>Impacto económico directo:</strong> S/ 11,115 millones al año perdidos en tráfico, reducibles con intervenciones de bajo costo en cruces.</figcaption>
+      </figure>
+    </div>
+
+    <div class="prob-diag rv d3">
+      <div>
+        <div class="diag-ey">Diagnóstico oficial del cruce · San Borja / IMP-MML &amp; ACTU (2026)</div>
+        <h3>Un cuello de botella oficialmente calificado en <em>colapso</em></h3>
+        <p>El Plan Específico <em>Javier Prado – San Borja</em> (2026) y los reportes del Corredor Rojo clasifican la intersección <strong>Av. Javier Prado Este × Av. Aviación</strong> en el peor nivel operativo posible (<strong>Nivel de Servicio F</strong>): saturación crónica, paraderos congestionados y velocidades de paso a ritmo de peatón.</p>
+      </div>
+      <div class="prob-diag-nums">
+        <div><b>Nivel F</b><span>peor calificación vial (saturado)</span></div>
+        <div><b>12.6 km/h</b><span>velocidad de buses en punta</span></div>
+        <div><b>7.2 km/h</b><span>autos particulares en hora punta</span></div>
+      </div>
+    </div>
+
+    <div class="prob-galeria rv d3">
+      <figure class="prob-foto ancha" data-zoom="img/cruce_san_borja_trafico.png">
+        <img src="img/cruce_san_borja_trafico.png" alt="Congestión real en Av. Javier Prado Este con Av. Aviación, Estación La Cultura y Gran Teatro Nacional">
+        <figcaption><strong>Nuestro punto crítico en San Borja (Javier Prado × Aviación):</strong> confluyen pista auxiliar, rampas del túnel, Corredor Rojo y Estación La Cultura.</figcaption>
+      </figure>
+    </div>
+
+    <h3 class="prob-sub rv d4">¿Por qué fracasa el semáforo de tiempos fijos aquí? <span class="mu" style="font-size:.66em;font-family:Jost,sans-serif;font-weight:300">(haz clic en cada caso para verlo en SUMO)</span></h3>
+    <div class="prob-fallas rv d4" id="prob-tabs">
+      <button type="button" class="card a" data-demo="fluido"><strong>1. Días fluidos</strong><span>Ciclo largo de 90 s mantiene autos parados en rojo frente a pistas casi vacías.</span></button>
+      <button type="button" class="card" data-demo="desbalance"><strong>2. Puntas desbalanceadas</strong><span>En unas horas domina Javier Prado y en otras Av. Aviación, pero el semáforo siempre reparte 50/50.</span></button>
+      <button type="button" class="card" data-demo="pesado"><strong>3. Días pesados (ciclo corto)</strong><span>Con 10 s de verde en congestión, los amarillos y arranques bloquean ambos ejes.</span></button>
+      <button type="button" class="card" data-demo="imprevisto"><strong>4. Imprevistos</strong><span>Un desvío del túnel colapsa Javier Prado mientras Av. Aviación desperdicia luz verde.</span></button>
+    </div>
+
+    <div id="prob-demo" class="rv d4">
+      <div class="pd-vis">
+        <canvas id="prob-canvas" aria-label="Micro-demostración en SUMO del problema"></canvas>
+        <div class="pd-etapa" id="pd-etapa"></div>
+      </div>
+      <div class="pd-info">
+        <div>
+          <div class="pd-top">
+            <h4 id="pd-titulo">Días fluidos</h4>
+            <span class="chip" id="pd-chip">Tiempo fijo 42 / 42 s</span>
+          </div>
+          <p class="pd-res" id="pd-resumen" style="margin-top:.6em"></p>
+        </div>
+        <div>
+          <div class="reparto-l" style="margin:0 0 .35em"><span>Fase activa · <b id="pd-luz"></b></span></div>
+          <div class="reparto" id="pd-reparto" style="margin:0">
+            <div class="avi" style="flex-grow:42">Aviación 42 s</div><div class="am"></div><div class="jp" style="flex-grow:42">J. Prado 42 s</div><div class="am"></div>
+          </div>
+          <div class="pd-stats" style="margin-top:1em">
+            <div class="pd-stat"><b id="pd-cola">0</b><span>vehículos detenidos en cola</span></div>
+            <div class="pd-stat"><b id="pd-veh" style="color:var(--ink)">0</b><span>vehículos en pantalla</span></div>
+          </div>
+        </div>
+        <div class="pd-ctrl">
+          <span>Micro-simulación real en SUMO (ilustrativa) · autos oscuros = detenidos</span>
+          <button type="button" class="bt" id="pd-play">❚❚ Pausar</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3 · IDEA CLAVE, PROPUESTA Y OBJETIVOS -->
+  <section id="propuesta">
+    <div class="idea-clave rv">
+      <div class="ic-ey">Idea clave · El problema de fondo</div>
+      <h2>El semáforo actual <em>no sabe</em> lo que sucede en las calles</h2>
+      <p>Todas estas ineficiencias nacen de la misma causa: el semáforo de tiempos fijos repite ciegamente el mismo reloj sin reaccionar a la realidad del tránsito.</p>
+    </div>
+
+    <p class="ey rv d1">02 · Nuestra propuesta</p>
+    <h2 class="rv d1">Semáforo adaptativo con <em>predicción a 15 minutos</em></h2>
+    <p class="lead rv d2">Combinamos <strong>Machine Learning</strong> para anticipar la carga vehicular en UCP de los próximos 15 minutos con una <strong>regla matemática proporcional</strong> que ajusta el ciclo y reparte la luz verde antes de que se forme el atasco.</p>
+
+    <div class="vd-grid rv d2">
+      <div class="vd-card pro">
+        <h3>Ventajas</h3>
+        <ul class="vd-list">
+          <li><strong>Cero obras civiles:</strong> optimiza las pistas actuales usando solo conteos cada 15 minutos.</li>
+          <li><strong>Anticipación ponderada (UCP):</strong> da prioridad real a buses y carga pesada antes de que llegue la ola vehicular.</li>
+          <li><strong>Transparente y seguro:</strong> el ML solo predice demanda; una fórmula auditable fija tiempos respetando mínimos de seguridad.</li>
+        </ul>
+      </div>
+      <div class="vd-card con">
+        <h3>Desventajas y retos</h3>
+        <ul class="vd-list">
+          <li><strong>Depende de conteos confiables:</strong> necesita sensores o cámaras en los accesos para alimentar el modelo.</li>
+          <li><strong>Límite físico en saturación total:</strong> si ambas avenidas colapsan a la vez, el semáforo no puede crear carriles nuevos.</li>
+          <li><strong>Alcance de un solo cruce:</strong> optimiza esta intersección de forma aislada, sin coordinar con los semáforos de cruces vecinos.</li>
+        </ul>
+      </div>
+    </div>
+
+    <h3 class="rv d3" style="margin-top:.4em">Objetivos del proyecto</h3>
+    <div class="obj-gen rv d3">
+      <div class="og-ey">Objetivo general</div>
+      <p>Diseñar y validar en microsimulación (SUMO) un sistema predictivo-adaptativo que anticipe con <strong>15 minutos de anticipación</strong> la carga vehicular en <strong>Javier Prado × Aviación</strong> y reparta proporcionalmente la luz verde para reducir esperas, combustible y emisiones de CO₂ frente al semáforo fijo y al adaptativo sin ML.</p>
+    </div>
+
+    <div class="obj-grid rv d4">
+      <div class="card"><div class="oe-num">01</div><strong>Reconstruir el cruce en SUMO</strong><span>Simular una jornada continua realista (06:30–20:00) calibrada con los aforos oficiales de San Borja.</span></div>
+      <div class="card"><div class="oe-num">02</div><strong>Predecir carga UCP a 15 min</strong><span>Comparar 6 modelos de Machine Learning bajo CRISP-DM en días cotidianos y escenarios atípicos.</span></div>
+      <div class="card"><div class="oe-num">03</div><strong>Definir la regla de reparto</strong><span>Traducir la carga predicha a ciclos y segundos de verde sincronizados en ambos lados del puente.</span></div>
+      <div class="card"><div class="oe-num">04</div><strong>Validar impacto real</strong><span>Evaluar 5 protocolos en 90 simulaciones midiendo tiempos de espera, CO₂ evitado y ahorro en S/.</span></div>
+    </div>
+  </section>
+
+  <!-- 4 · METODOLOGÍA -->
+  <section id="metodo" style="min-height:auto;padding-top:11vh;padding-bottom:9vh">
+    <p class="ey rv">03 · Metodología</p>
+    <h2 class="rv d1">CRISP-DM, <em>de principio a fin</em></h2>
+    <div class="crisp rv d2">
+      <div><b>1</b><strong>Negocio</strong>Reducir la espera en un cruce crítico de Lima</div>
+      <div><b>2</b><strong>Datos</strong>Aforos oficiales de San Borja (dic. 2025)</div>
+      <div><b>3</b><strong>Preparación</strong>Microsimulación SUMO del día completo, bloques de 15 min en UCP</div>
+      <div><b>4</b><strong>Modelado</strong><span id="crisp-modelos">HistGradientBoosting, SVR, Random Forest, MLP, KNN y árbol</span></div>
+      <div><b>5</b><strong>Evaluación</strong>90 jornadas en SUMO (5 protocolos × 6 escenarios × 3 semillas), t-test y Wilcoxon</div>
+      <div><b>6</b><strong>Despliegue</strong>Control en tiempo real vía TraCI</div>
+    </div>
+
+    <div class="datos-bloque rv d3">
+      <h3>Datos: Aforo oficial de San Borja</h3>
+      <p class="lead" style="margin-top:.35em;font-size:1em">Partimos de un conteo oficial real en campo (<em>Plan Específico Javier Prado – San Borja</em>), que no solo registró cuántos vehículos pasan cada 15 min, sino <strong>desglosados por tipo de vehículo</strong> y separados entre pista auxiliar y túnel: la base exacta para calibrar SUMO y convertir el volumen a carga <strong>UCP</strong>.</p>
+      <div class="dos" style="margin:1.6em 0 1.8em">
+        <div>
+          <canvas id="mapa" aria-label="Mapa interactivo del cruce en SUMO"></canvas>
+          <div class="leyenda"><span><i style="background:#a3a39e"></i>Accesos controlados</span><span><i class="dot" style="background:#151515"></i>Referencias de San Borja</span></div>
+        </div>
+        <div>
+          <div id="info-acceso"></div>
+        </div>
+      </div>
+
+      <div class="datos-chips">
+        <span class="chip acc">Jueves 18/12/2025 · Anexo 2 oficial</span>
+        <span class="chip">72 bloques medidos cada 15 min</span>
+        <span class="chip">Autos · Buses Corredor · Camiones · Motos</span>
+        <span class="chip">0 valores faltantes</span>
+      </div>
+
+      <div class="datos-tabla-wrap">
+        <div class="dt-cap">Muestra real (head) · Auxiliar Av. Javier Prado (E→O) · Punta mañana</div>
+        <table>
+          <thead>
+            <tr>
+              <th>Bloque (15 min)</th>
+              <th>Autos (×1.0)</th>
+              <th>Buses (×3.0)</th>
+              <th>Camiones (×2.5)</th>
+              <th>Motos (×0.75)</th>
+              <th>Total veh.</th>
+              <th>Carga UCP</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td>06:30 – 06:45</td><td>195</td><td>14</td><td>7</td><td>24</td><td>242</td><td class="ucp">273.5</td></tr>
+            <tr><td>06:45 – 07:00</td><td>288</td><td>15</td><td>13</td><td>59</td><td>378</td><td class="ucp">411.3</td></tr>
+            <tr><td>07:00 – 07:15</td><td>277</td><td>19</td><td>8</td><td>45</td><td>351</td><td class="ucp">388.8</td></tr>
+            <tr><td>07:15 – 07:30</td><td>299</td><td>16</td><td>11</td><td>61</td><td>390</td><td class="ucp">421.8</td></tr>
+            <tr><td>07:30 – 07:45</td><td>295</td><td>15</td><td>17</td><td>70</td><td>399</td><td class="ucp">436.0</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div style="margin-top:2.4em">
+        <h3>La demanda a lo largo del día</h3>
+        <p class="mu" style="font-size:.8em">Carga cada 15 min en la pista auxiliar de Javier Prado (E→O), de 06:30 a 20:00. <span style="color:var(--ink)">●</span> aforo oficial · <span>○</span> valles imputados con PCHIP (09:30–12:00 y 15:00–17:00).</p>
+        <svg class="graf" id="g-diurna" viewBox="0 0 1000 240" style="margin-top:1em"></svg>
+      </div>
+
+      <div class="prep-bloque rv">
+        <h3>Preparación: microsimulación en SUMO y dataset cada 15 min</h3>
+        <div class="prep-grid">
+          <div>
+            <p class="lead" style="font-size:1em"><strong>SUMO</strong> (<em>Simulation of Urban MObility</em>) es un microsimulador vehicular que modela cada auto, bus, paradero y semáforo segundo a segundo.</p>
+            <ul class="lista fut" style="margin-top:.9em;font-size:.88em">
+              <li>Cargamos los aforos reales de San Borja para recrear el cruce con su <strong>semáforo fijo actual (42 / 42 s)</strong>.</li>
+              <li>Extraemos variables que no existen en el conteo de campo: <strong>colas, velocidades, ocupación</strong> y flujo del <strong>tramo previo</strong>.</li>
+              <li>Generamos <strong>múltiples jornadas continuas simuladas</strong> (variando llegadas aleatorias y niveles de demanda) para entrenar los modelos de ML.</li>
+            </ul>
+          </div>
+          <div class="prep-card" id="prep-demo">
+            <header>
+              <strong>Cruce calibrado · Jueves base (aforo oficial)</strong>
+              <span class="chip">Tiempo fijo 42 / 42 s</span>
+            </header>
+            <canvas id="prep-canvas" aria-label="Mini demostración del cruce base calibrado en SUMO"></canvas>
+            <footer>
+              <span id="prep-info">07:30 · Semáforo fijo actual (autos oscuros = cola)</span>
+              <button type="button" class="bt" id="prep-play" style="padding:.25em .8em;font-size:.95em">❚❚ Pausar</button>
+            </footer>
+          </div>
+        </div>
+
+        <div class="datos-tabla-wrap">
+          <div class="dt-cap">Dataset supervisado generado desde SUMO (muestra head · bloques cada 15 minutos)</div>
+          <table>
+            <thead>
+              <tr>
+                <th>Hora (t)</th>
+                <th>Acceso</th>
+                <th>UCP actual (X)</th>
+                <th>Prom. 45 min (X)</th>
+                <th>Cola prom. (X)</th>
+                <th>Vel. km/h (X)</th>
+                <th>Tramo previo (X)</th>
+                <th>Objetivo: UCP t+15 (y)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td>07:00</td><td>Av. Aviación (E→O)</td><td>483.0</td><td>398.0</td><td>11.2</td><td>17.1</td><td>411.0</td><td class="ucp">554.0</td></tr>
+              <tr><td>07:15</td><td>Av. Aviación (E→O)</td><td>554.0</td><td>498.5</td><td>20.1</td><td>12.3</td><td>422.5</td><td class="ucp">572.0</td></tr>
+              <tr><td>07:30</td><td>Av. Aviación (E→O)</td><td>572.0</td><td>536.3</td><td>23.7</td><td>10.6</td><td>430.5</td><td class="ucp">554.0</td></tr>
+              <tr><td>07:45</td><td>Av. Aviación (E→O)</td><td>554.0</td><td>560.0</td><td>22.4</td><td>10.6</td><td>436.5</td><td class="ucp">511.0</td></tr>
+              <tr><td>08:00</td><td>Av. Aviación (E→O)</td><td>511.0</td><td>545.7</td><td>22.5</td><td>10.7</td><td>414.5</td><td class="ucp">538.5</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="prep-split">
+          <strong>Partición Train / Test sin fuga de datos:</strong> de las jornadas simuladas, reservamos una fracción independiente (semillas completas nunca vistas en entrenamiento) exclusivamente para la evaluación en <em>test</em>.
+        </div>
+      </div>
+
+      <div id="decide" class="prep-bloque rv">
+        <h3>Plan de acción: Predecir, repartir y aplicar</h3>
+        <div class="pasos">
+          <div class="paso rv d1"><div class="num">1</div><h3>Predice</h3><p class="mu">Cada <span id="ventana-min">15</span> minutos, el modelo estima la carga (en unidades de coche patrón, UCP) que llegará a cada uno de los 4 accesos.</p></div>
+          <div class="paso rv d2"><div class="num">2</div><h3>Reparte</h3><p class="mu">El ciclo va de 52 a 72 s en tráfico normal (hasta 1,740 UCP / 15 min) y se amplía hasta 94 s en saturación. El verde útil (ciclo − 6 s de amarillos) se reparte en proporción al acceso más cargado de cada avenida, respetando un mínimo de 18 s.</p>
+            <div class="formula">verde<sub>JP</sub> = (C − 6) · D<sub>JP</sub> / (D<sub>JP</sub> + D<sub>Av</sub>)</div>
+            <p class="mu" style="font-size:.78em" id="ej-reparto"></p></div>
+          <div class="paso rv d3"><div class="num">3</div><h3>Aplica</h3><p class="mu">Ambos semáforos del puente comparten los mismos tiempos y aplican el nuevo plan al cerrar el ciclo actual, sin cortar ninguna fase a medias.</p></div>
+        </div>
+      </div>
+
+      <div id="modelos" class="prep-bloque rv">
+        <h3>Modelado: ¿Qué modelo predice mejor el UCP?</h3>
+        <p class="lead" style="margin:.4em 0 1.4em;font-size:1em">Evaluamos <strong>6 familias de modelos</strong> (<em>HistGradientBoosting</em>, <em>Random Forest</em>, <em>SVR</em>, <em>MLP</em>, <em>KNN</em> y <em>Árbol de Decisión</em>) frente a la línea base de <strong>Persistencia</strong>, validando por semilla sin fuga de datos.</p>
+        <div class="dos" style="align-items:start">
+          <div class="rv d1">
+            <div class="tabs" id="tabs-mod"></div>
+            <svg class="graf" id="g-mod"></svg>
+          </div>
+          <div class="rv d2">
+            <h3 style="margin-bottom:.2em">Top 3 que pasan a la evaluación final en SUMO</h3>
+            <p class="mu" style="font-size:.84em">Aunque <strong>HistGradientBoosting</strong> lidera el error predictivo (MAE), llevaremos los 3 mejores al semáforo para comprobar en vivo cuál reduce realmente más las colas.</p>
+            <div class="top3-grid">
+              <div class="card">
+                <div class="t3-rank">#1 Offline</div>
+                <strong>HistGradientBoosting</strong>
+                <span>MAE 18.79 · R² 0.937</span>
+              </div>
+              <div class="card">
+                <div class="t3-rank">#2 Offline</div>
+                <strong>Random Forest</strong>
+                <span>MAE 20.59 · R² 0.923</span>
+              </div>
+              <div class="card">
+                <div class="t3-rank">#3 Offline</div>
+                <strong>SVR (RBF)</strong>
+                <span>MAE 20.90 · R² 0.921</span>
+              </div>
+            </div>
+            <ul class="lista fut" style="margin-top:.6em;font-size:.88em">
+              <li id="mejor-modelo"></li>
+              <li><strong>Hipótesis clave:</strong> predecir con menor MAE offline no garantiza automáticamente la mejor asignación de luz verde; por eso los 3 finalistas compiten dentro de SUMO.</li>
+            </ul>
+          </div>
+        </div>
+        <div class="rv" style="margin-top:2.4em">
+          <h3>Predicción de <span class="m-pred">HistGradientBoosting</span> frente a la carga real</h3>
+          <p class="mu" style="font-size:.8em">Muestra en conjunto de prueba del líder offline (día base continuo 06:30–20:00, bloques de 15 min, semilla nunca vista 101). Pasa el mouse por el gráfico para comparar real vs. predicho.</p>
+          <div class="tabs" id="tabs-pred"></div>
+          <svg class="graf" id="g-pred" viewBox="0 0 1000 300"></svg>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5 · EVALUACIÓN FINAL -->
+  <section id="resultados">
+    <p class="ey rv">04 · Evaluación Final</p>
+    <h2 class="rv d1">Menos espera, <em>todo el día</em></h2>
+    <p class="lead rv d2" style="margin-bottom:1.6em">Cada escenario se simuló de 06:30 a 20:00 con la misma demanda para los cinco protocolos: tiempo fijo, adaptativo sin ML (persistencia) y adaptativo con los tres mejores modelos (<span class="m-ctrl">Random Forest</span>, HistGradientBoosting y SVR). Cada valor es el promedio de 3 semillas nuevas (301–303): 90 jornadas simuladas.</p>
+    <div class="destacados" id="destacados"></div>
+    <div class="dos" style="align-items:start">
+      <div class="rv">
+        <h3>Espera media por vehículo</h3>
+        <div class="leyenda" id="leyenda-res" style="margin:.4em 0 1em"></div>
+        <svg class="graf" id="g-res"></svg>
+      </div>
       <div class="rv d2">
-        <canvas id="mapa" aria-label="Mapa de la red de SUMO"></canvas>
-        <div class="leyenda"><span><i style="background:#a3a39e"></i>Accesos controlados</span><span><i class="dot" style="background:#151515"></i>Referencias de San Borja</span></div>
-      </div>
-      <div class="rv d3">
-        <p class="lead" style="margin-bottom:1.6em">Dos semáforos coordinados sobre el puente de Aviación, con el túnel de la Vía Expresa por debajo. La red es la misma de SUMO.</p>
-        <div id="info-acceso"></div>
+        <h3>Por escenario</h3>
+        <table id="t-impacto" style="margin-top:1em"></table>
       </div>
     </div>
-    <div class="rv" style="margin-top:4em">
-      <h3>La demanda a lo largo del día</h3>
-      <p class="mu" style="font-size:.8em">Carga cada 15 min en Javier Prado (E→O), de 06:30 a 20:00: la pista auxiliar que controla el semáforo y el túnel de la Vía Expresa. <span style="color:var(--ink)">●</span> aforo oficial de San Borja · <span>○</span> tramos sin aforo (09:30–12:00 y 15:00–17:00) imputados con PCHIP. Es la demanda con la que se simula el día completo.</p>
-      <svg class="graf" id="g-diurna" viewBox="0 0 1000 240" style="margin-top:1em"></svg>
-    </div>
+    <h3 class="rv" style="margin-top:3em">Proyección anual en un solo cruce</h3>
+    <div class="destacados rv d1" id="anual" style="margin-top:1em"></div>
+    <p class="mu rv" id="anual-nota" style="font-size:.75em;margin-top:.8em"></p>
   </section>
 
-  <!-- 3 · SIMULADOR -->
+  <!-- 6 · DESPLIEGUE -->
   <section id="simulador">
-    <p class="ey rv">02 · El simulador</p>
+    <p class="ey rv">05 · Despliegue</p>
     <h2 class="rv d1">Mismo tráfico, <em>dos semáforos</em></h2>
     <p class="lead rv d2">Clips reales de SUMO: los mismos vehículos llegan a ambos cruces. A la izquierda, el semáforo de tiempo fijo; a la derecha, el que reparte el verde con la predicción del <span class="m-ctrl">Random Forest</span>. Los autos en gris oscuro están detenidos: así se ve la cola.</p>
 
@@ -133,105 +441,6 @@
     </div>
     <p class="aviso" id="estado-datos"></p>
   </section>
-
-  <!-- 4 · CÓMO DECIDE -->
-  <section id="decide" class="borrador">
-    <p class="ey rv">03 · ¿Cómo decide el semáforo?</p>
-    <h2 class="rv d1">Predecir, <em>repartir</em>, aplicar</h2>
-    <div class="pasos">
-      <div class="paso rv d1"><div class="num">1</div><h3>Predice</h3><p class="mu">Cada <span id="ventana-min">15</span> minutos, el <span class="m-ctrl">Random Forest</span> estima la carga (en unidades de coche patrón, UCP) que llegará a cada uno de los 4 accesos. El adaptativo <em>sin ML</em> usa la misma regla, pero supone que llegará lo mismo que en la ventana actual (persistencia).</p></div>
-      <div class="paso rv d2"><div class="num">2</div><h3>Reparte</h3><p class="mu">El ciclo va de 52 a 72 s con tráfico normal y de 72 a 94 s si la carga esperada pasa de 580 UCP por 5 min (la predicción de 15 min se lleva a esa escala). El verde útil (ciclo − 6 s de amarillos) se divide según el acceso más cargado de cada eje, con un mínimo de 18 s por eje.</p>
-        <div class="formula">verde<sub>JP</sub> = (C − 6) · D<sub>JP</sub> / (D<sub>JP</sub> + D<sub>Av</sub>)</div>
-        <p class="mu" style="font-size:.78em" id="ej-reparto"></p></div>
-      <div class="paso rv d3"><div class="num">3</div><h3>Aplica</h3><p class="mu">Los dos semáforos del puente cambian sus tiempos al empezar el siguiente ciclo, sin cortar una fase a medias.</p></div>
-    </div>
-    <div class="rv">
-      <h3>Predicción de <span class="m-pred">HistGradientBoosting</span> frente a la carga real</h3>
-      <p class="mu" style="font-size:.8em">Conjunto de prueba del mejor modelo en predicción (día base completo 06:30–20:00, bloques de 15 min, semilla nueva 101; <code>data/predicciones_test_ml.csv</code>). El controlador usa el <span class="m-ctrl">Random Forest</span>, que rinde mejor dentro del semáforo. Pasa el mouse por el gráfico.</p>
-      <div class="tabs" id="tabs-pred"></div>
-      <svg class="graf" id="g-pred" viewBox="0 0 1000 300"></svg>
-    </div>
-  </section>
-
-  <!-- 5 · RESULTADOS -->
-  <section id="resultados" class="borrador">
-    <p class="ey rv">04 · Resultados</p>
-    <h2 class="rv d1">Menos espera, <em>todo el día</em></h2>
-    <p class="lead rv d2" style="margin-bottom:1.6em">Cada escenario se simuló de 06:30 a 20:00 con la misma demanda para los cinco protocolos: tiempo fijo, adaptativo sin ML (persistencia) y adaptativo con los tres mejores modelos (<span class="m-ctrl">Random Forest</span>, HistGradientBoosting y SVR). Cada valor es el promedio de 3 semillas nuevas (301–303): 90 jornadas simuladas.</p>
-    <div class="destacados" id="destacados"></div>
-    <div class="dos" style="align-items:start">
-      <div class="rv">
-        <h3>Espera media por vehículo</h3>
-        <div class="leyenda" id="leyenda-res" style="margin:.4em 0 1em"></div>
-        <svg class="graf" id="g-res"></svg>
-      </div>
-      <div class="rv d2">
-        <h3>Por escenario</h3>
-        <table id="t-impacto" style="margin-top:1em"></table>
-      </div>
-    </div>
-    <h3 class="rv" style="margin-top:3em">Proyección anual en un solo cruce</h3>
-    <div class="destacados rv d1" id="anual" style="margin-top:1em"></div>
-    <p class="mu rv" id="anual-nota" style="font-size:.75em;margin-top:.8em"></p>
-  </section>
-
-  <!-- 6 · MODELOS -->
-  <section id="modelos" class="borrador">
-    <p class="ey rv">05 · Los modelos</p>
-    <h2 class="rv d1">¿Qué modelo <em>predice mejor</em>?</h2>
-    <div class="dos" style="align-items:start">
-      <div class="rv d1">
-        <div class="tabs" id="tabs-mod"></div>
-        <svg class="graf" id="g-mod"></svg>
-      </div>
-      <div class="rv d2">
-        <p class="lead">Varios modelos compiten por predecir la carga de la siguiente ventana en cada acceso, validando por semilla para que no haya fuga de información.</p>
-        <ul class="lista fut" style="margin-top:1.4em">
-          <li id="mejor-modelo"></li>
-          <li id="svr-vs-lgbm"></li>
-          <li>Predecir un poco mejor no garantiza menos espera: las diferencias de error son pequeñas y lo que decide es cómo rinde cada modelo dentro del semáforo. Por eso el controlador usa el <span class="m-ctrl">Random Forest</span> (◆ en el gráfico).</li>
-        </ul>
-        <p class="mu" style="font-size:.75em;margin-top:1em">El gráfico usa <code>data/resultados_modelos_ml.csv</code> del repo; se actualiza con <code>csv_a_web.py</code> cuando cambie.</p>
-      </div>
-    </div>
-  </section>
-
-  <!-- 7 · METODOLOGÍA Y EQUIPO -->
-  <section id="metodo" class="borrador">
-    <p class="ey rv">06 · Metodología</p>
-    <h2 class="rv d1">CRISP-DM, <em>de principio a fin</em></h2>
-    <div class="crisp rv d2">
-      <div><b>1</b><strong>Negocio</strong>Reducir la espera en un cruce crítico de Lima</div>
-      <div><b>2</b><strong>Datos</strong>Aforos oficiales de San Borja (dic. 2025)</div>
-      <div><b>3</b><strong>Preparación</strong>Microsimulación SUMO del día completo, bloques de 15 min en UCP</div>
-      <div><b>4</b><strong>Modelado</strong><span id="crisp-modelos">HistGradientBoosting, SVR, Random Forest, MLP, KNN y árbol</span></div>
-      <div><b>5</b><strong>Evaluación</strong>90 jornadas en SUMO (5 protocolos × 6 escenarios × 3 semillas), t-test y Wilcoxon</div>
-      <div><b>6</b><strong>Despliegue</strong>Control en tiempo real vía TraCI</div>
-    </div>
-    <div class="dos" style="align-items:start">
-      <div class="rv"><h3>Limitaciones</h3><ul class="lista lim" style="margin-top:.8em">
-        <li>Es una simulación: la demanda se calibra con un solo día de aforo.</li>
-        <li>Un solo cruce; no se modela la coordinación con los semáforos vecinos.</li>
-        <li>Los sensores se asumen perfectos (lazos inductivos simulados).</li>
-        <li>El modelo se entrenó con datos del semáforo de tiempo fijo y se aplica en el adaptativo.</li>
-        <li>Son 3 semillas por escenario: alcanzan para el t-test pareado, pero el Wilcoxon con n = 3 no puede bajar de p = 0,25.</li>
-        <li>Los clips animados muestran una sola semilla (301); los KPIs son el promedio de las tres.</li>
-      </ul></div>
-      <div class="rv d1"><h3>Trabajo futuro</h3><ul class="lista fut" style="margin-top:.8em">
-        <li>Sensores o cámaras reales en el cruce.</li>
-        <li>Datos abiertos de tráfico, como los de Madrid.</li>
-        <li>Varios cruces coordinados y APIs en vivo.</li>
-      </ul></div>
-    </div>
-    <h3 class="rv" style="margin-top:3em">Equipo</h3>
-    <div class="equipo rv d1">
-      <!-- TODO: nombres reales del equipo -->
-      <div class="card"><div class="av">·</div>Integrante 1</div>
-      <div class="card"><div class="av">·</div>Integrante 2</div>
-      <div class="card"><div class="av">·</div>Integrante 3</div>
-      <div class="card"><div class="av">·</div>Integrante 4</div>
-    </div>
-  </section>
 </main>
 
 <footer>
@@ -239,15 +448,25 @@
   <span>Simulación: Eclipse SUMO · Datos: aforos de la Municipalidad de San Borja</span>
 </footer>
 
+<div id="visor-img" aria-hidden="true"><img src="" alt="Vista ampliada"></div>
+
 <!-- datos (archivos .js para que funcione abriendo el archivo, sin servidor) -->
 <script src="data/datos_simulacion.js"></script>   <!-- generado con web/tools/json_a_js.py -->
 <script src="data/resultados.js"></script>          <!-- generado con web/tools/csv_a_web.py -->
+<script src="data/demos_problema.js"></script>      <!-- generado con web/tools/generar_demos_problema.py -->
 <script src="js/nucleo.js"></script>
 <script src="js/secciones.js"></script>
 <script src="js/simulador.js"></script>
 <script>
   cargarDatos().then((d) => { Secciones.iniciar(d); Simulador.iniciar(d); })
     .catch((e) => { document.body.insertAdjacentHTML("afterbegin", '<p class="aviso" style="position:fixed;top:70px;left:5vw;z-index:30;background:#fff">' + e.message + "</p>"); });
+  // Zoom rápido al hacer clic en cualquier imagen de apoyo durante la presentación
+  const visor = document.getElementById("visor-img"), visorImg = visor.querySelector("img");
+  document.querySelectorAll("[data-zoom]").forEach((el) => {
+    el.addEventListener("click", () => { visorImg.src = el.dataset.zoom; visor.classList.add("on"); });
+  });
+  visor.addEventListener("click", () => visor.classList.remove("on"));
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") visor.classList.remove("on"); });
 </script>
 </body>
 </html>

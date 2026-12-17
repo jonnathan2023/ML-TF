@@ -179,9 +179,9 @@
   // de Javier Prado E→O: pista auxiliar (la que controla el semáforo) y túnel. Si no, solo la curva del JSON.
   function diurna() {
     const svg = $("#g-diurna"), c = col(), A = R.aforo || {};
-    const aux = A.MOV1_AUXILIAR_JP_EO, tun = A.MOV2_TUNEL_JP_EO;
+    const aux = A.MOV1_AUXILIAR_JP_EO;
     const S = aux && aux[0] && aux[0].fuente
-      ? [{ n: "Pista auxiliar (controlada)", d: aux, tinta: c.ink }, tun && { n: "Túnel (Vía Expresa)", d: tun, tinta: c.gris2 }].filter(Boolean)
+      ? [{ n: "Pista auxiliar (controlada)", d: aux, tinta: c.ink }]
       : [{ n: "Pista auxiliar", d: (D.curva_diurna_base_15min || []).map((x) => ({ h: x.hora, ucp: x.ucp_mov1, total: x.veh_mov1, fuente: x.fuente })), tinta: c.ink }];
     const C = S[0].d;
     if (!C.length) return;
@@ -320,7 +320,7 @@
     $("#t-impacto").innerHTML = `<tr><th>Escenario</th><th>Espera fijo</th><th>Sin ML</th><th>Con ML</th><th>Mejora</th><th>CO₂ evitado</th></tr>` +
       lista.map((e) => { const K = e.kpis; return `<tr><td>${e.titulo.replace(/^Estrés \d: /, "")}</td><td>${U.fmt(K.fijo.espera_media_s, 1)} s</td><td>${U.fmt(K.sin_ml.espera_media_s, 1)} s</td><td>${U.fmt(K.con_ml.espera_media_s, 1)} s</td><td>${pct(K.mejora_ml_vs_fijo_pct)}</td><td>${U.fmt(K.fijo.co2_kg - K.con_ml.co2_kg)} kg</td></tr>`; }).join("");
     const alt = (k) => lista.filter((e) => e.kpis[k] && e.kpis.con_ml.espera_media_s <= e.kpis[k].espera_media_s).length;
-    $("#svr-vs-lgbm").textContent = `Dentro del semáforo, el ${U.modeloCtrl(D)} (el que usa el controlador) deja menos espera que ${U.MODELO_ALT} en ${alt("hgb")} de ${lista.length} escenarios y que el SVR en ${alt("svr")} de ${lista.length}.`;
+    if ($("#svr-vs-lgbm")) $("#svr-vs-lgbm").textContent = `Dentro del semáforo, el ${U.modeloCtrl(D)} deja menos espera que ${U.MODELO_ALT} en ${alt("hgb")} de ${lista.length} escenarios y que el SVR en ${alt("svr")} de ${lista.length}.`;
     // proyección anual
     const T = A.ahorro_total_ml_vs_fijo, P = A.ahorro_adicional_puro_ml;
     // reparto del beneficio anual (data/descomposicion_anual_15min.csv): regla adaptativa sola vs aporte del ML
@@ -351,8 +351,7 @@
       const mejor = datos.find((d) => !/Persistencia/.test(d.Modelo));
       datos.forEach((d, i) => {
         const y = m.t + i * fila, gana = d === mejor, base = /Persistencia/.test(d.Modelo);
-        const ctrl = U.corto(d.Modelo) === U.modeloCtrl(D);
-        el("text", { x: m.l - 10, y: y + 15, "text-anchor": "end", style: `font-size:12px;fill:${gana ? c.acc : base ? c.mu : c.ink}` }, svg).textContent = d.Modelo.replace(/\s*\(t\+1 = t\)/, "").replace(/\s*\(LightGBM\)/, "") + (ctrl ? " ◆" : "");
+        el("text", { x: m.l - 10, y: y + 15, "text-anchor": "end", style: `font-size:12px;fill:${gana ? c.acc : base ? c.mu : c.ink}` }, svg).textContent = d.Modelo.replace(/\s*\(t\+1 = t\)/, "").replace(/\s*\(LightGBM\)/, "");
         const r = el("rect", { x: m.l, y: y + 4, height: 16, width: 0, rx: 2, fill: gana ? c.acc : base ? "none" : c.gris, stroke: base ? c.gris2 : "none", "stroke-dasharray": base ? "3 2" : "" }, svg);
         requestAnimationFrame(() => { r.style.transition = "width 1s cubic-bezier(.2,.7,.2,1) " + i * 0.06 + "s"; r.setAttribute("width", X(d[k]) - m.l); });
         el("text", { x: X(d[k]) + 6, y: y + 16 }, svg).textContent = U.fmt(d[k], 2);
@@ -369,6 +368,102 @@
     if (li && m0) li.textContent = `${U.corto(m0.Modelo)} tiene el menor error en la prueba estándar (MAE ${U.fmt(m0.MAE_Test, 2)} UCP, R² ${U.fmt(m0.R2_Test, 3)}).`;
     const ml = $("#crisp-modelos");
     if (ml) ml.textContent = [...M].filter((d) => !/Persistencia/.test(d.Modelo)).map((d) => U.corto(d.Modelo).replace("Árbol de Decisión", "árbol").replace("MLP (Red Neuronal)", "MLP")).join(", ");
+  }
+
+  // ---------------- micro-demos interactivas de la sección 01 · El problema
+  function demosProblema() {
+    const DP = window.DEMOS_PROBLEMA;
+    const cv = $("#prob-canvas");
+    if (!DP || !cv) return;
+    const vista = new Vista(cv, { x0: -185, y0: -145, x1: 185, y1: 145 });
+    const clips = {};
+    for (const k in DP) clips[k] = prepararClip(DP[k].frames);
+    let act = "fluido", t = 0, play = true, visible = false, ult = 0;
+    const buf = [];
+    const colores = () => ({ verde: U.css("--acc"), rojo: U.css("--rojo"), ambar: U.css("--ambar") });
+
+    const pintar = () => {
+      const clip = clips[act], info = DP[act];
+      if (!clip) return;
+      const g = vista.ctx;
+      g.setTransform(1, 0, 0, 1, 0, 0);
+      g.drawImage(vista.fondo({ via: U.css("--via"), via2: U.css("--via2"), hitos: true }), 0, 0);
+      const fr = cuadroClip(clip, t);
+      vista.semaforos({ avi: fr.luz_avi, jp: fr.luz_jp }, colores());
+      vista.vehiculos(vehiculosClip(clip, t, buf));
+
+      $("#pd-cola").textContent = U.fmt(fr.cola_veh);
+      $("#pd-veh").textContent = U.fmt(fr.veh.length);
+      const r = $("#pd-reparto");
+      r.querySelector(".avi").style.flexGrow = fr.verde_avi_s;
+      r.querySelector(".jp").style.flexGrow = fr.verde_jp_s;
+      r.querySelector(".avi").textContent = `Aviación ${fr.verde_avi_s} s`;
+      r.querySelector(".jp").textContent = `J. Prado ${fr.verde_jp_s} s`;
+      r.querySelector(".avi").classList.toggle("on", fr.luz_avi === "G");
+      r.querySelector(".jp").classList.toggle("on", fr.luz_jp === "G");
+      $("#pd-luz").textContent = fr.luz_avi === "G" ? "verde para Aviación" : fr.luz_jp === "G" ? "verde para Javier Prado" : "amarillo";
+      const et = $("#pd-etapa");
+      if (fr.etapa) { et.textContent = fr.etapa; et.classList.add("on"); } else { et.classList.remove("on"); }
+    };
+
+    const elegir = (k) => {
+      if (!DP[k]) return;
+      act = k; t = 0; play = true;
+      $("#pd-play").textContent = "❚❚ Pausar";
+      $("#pd-titulo").textContent = DP[k].titulo;
+      $("#pd-chip").textContent = DP[k].chip;
+      $("#pd-resumen").textContent = DP[k].resumen;
+      document.querySelectorAll("#prob-tabs button").forEach((b) => b.classList.toggle("a", b.dataset.demo === k));
+      pintar();
+    };
+
+    document.querySelectorAll("#prob-tabs button").forEach((b) => b.addEventListener("click", () => elegir(b.dataset.demo)));
+    $("#pd-play").addEventListener("click", () => { play = !play; $("#pd-play").textContent = play ? "❚❚ Pausar" : "▶ Reproducir"; });
+    new ResizeObserver(() => { vista.redimensionar(); pintar(); }).observe(cv);
+    new IntersectionObserver((es) => { visible = es[0].isIntersecting; }, { threshold: 0.2 }).observe($("#prob-demo"));
+
+    const paso = (ts) => {
+      const dt = Math.min(0.08, (ts - ult) / 1000 || 0); ult = ts;
+      const clip = clips[act];
+      if (play && visible && clip) {
+        t += dt * (DP[act].vel || 2);
+        if (t > clip.dur) t = 0;
+        pintar();
+      }
+      requestAnimationFrame(paso);
+    };
+    elegir("fluido");
+    requestAnimationFrame(paso);
+  }
+
+  // ---------------- mini-demo calibrada en Preparación (Jueves base con semáforo fijo)
+  function demoPreparacion() {
+    const cv = $("#prep-canvas");
+    const e = D && D.escenarios && D.escenarios.Base_Jueves;
+    const clip = cv && e && e.clip_vivo && prepararClip(e.clip_vivo.fijo);
+    if (!clip) return;
+    const vista = new Vista(cv, { x0: -185, y0: -145, x1: 185, y1: 145 });
+    let t = 0, play = true, visible = false, ult = 0;
+    const buf = [];
+    const pintar = () => {
+      const g = vista.ctx;
+      g.setTransform(1, 0, 0, 1, 0, 0);
+      g.drawImage(vista.fondo({ via: U.css("--via"), via2: U.css("--via2"), hitos: true }), 0, 0);
+      const fr = cuadroClip(clip, t);
+      vista.semaforos({ avi: fr.luz_avi, jp: fr.luz_jp }, { verde: U.css("--acc"), rojo: U.css("--rojo"), ambar: U.css("--ambar") });
+      vista.vehiculos(vehiculosClip(clip, t, buf));
+      $("#prep-info").textContent = `${fr.hora.slice(0, 5)} · ${U.fmt(fr.cola_veh)} en cola · Semáforo fijo actual`;
+    };
+    $("#prep-play").addEventListener("click", () => { play = !play; $("#prep-play").textContent = play ? "❚❚ Pausar" : "▶ Reproducir"; });
+    new ResizeObserver(() => { vista.redimensionar(); pintar(); }).observe(cv);
+    new IntersectionObserver((es) => { visible = es[0].isIntersecting; }, { threshold: 0.2 }).observe($("#prep-demo"));
+    const paso = (ts) => {
+      const dt = Math.min(0.08, (ts - ult) / 1000 || 0); ult = ts;
+      if (play && visible) { t = (t + dt * 2) % clip.dur; pintar(); }
+      requestAnimationFrame(paso);
+    };
+    pintar();
+    requestAnimationFrame(paso);
   }
 
   // ---------------- navegación y animaciones de entrada
@@ -391,7 +486,7 @@
       D = datos;
       SERIES[2][1] = `Con ML (${U.modeloCtrl(D)})`;
       document.querySelectorAll(".m-ctrl").forEach((n) => (n.textContent = U.modeloCtrl(D)));
-      fondo(); portada(); cruce(); diurna(); decide(); resultados(); modelos(); navegacion();
+      fondo(); portada(); demosProblema(); demoPreparacion(); cruce(); diurna(); decide(); resultados(); modelos(); navegacion();
       const meta = D.metadata || {};
       $("#estado-datos").textContent = meta.nota ? `Datos: ${meta.nota}` : meta.estado ? `Datos: ${meta.estado.replace(/_/g, " ")}.` : "";
     }
