@@ -56,11 +56,12 @@
 
   window.prepararClip = function (frames) {
     if (!frames || !frames.length) return null;
+    const paso = frames.length > 1 ? Math.max(1, U.aSeg(frames[1].hora) - U.aSeg(frames[0].hora)) : 1;
     const pares = [];
     for (let k = 0; k < frames.length - 1; k++) pares.push(emparejar(frames[k].veh, frames[k + 1].veh));
     let acum = 0;
-    const colaAcum = frames.map((f) => (acum += f.cola_veh || 0)); // vehículo·s en cola desde el inicio del clip
-    return { frames, pares, colaAcum, dur: frames.length - 1, t0: U.aSeg(frames[0].hora) };
+    const colaAcum = frames.map((f) => (acum += (f.cola_veh || 0) * paso)); // vehículo·s en cola desde el inicio del clip
+    return { frames, pares, colaAcum, dur: frames.length - 1, paso, t0: U.aSeg(frames[0].hora) };
   };
 
   const rad = (g) => ((90 - g) * Math.PI) / 180; // ángulo SUMO (0 = norte, horario) → matemático
