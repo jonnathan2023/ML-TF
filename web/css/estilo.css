@@ -298,3 +298,9 @@ footer{padding:4vh 7vw;border-top:1px solid var(--ln);font-size:.78em;color:var(
   #problema .prob-fallas,#propuesta .obj-grid{grid-template-columns:1fr 1fr}
   #problema .prob-foto img{height:auto}
 }
+/* Aporte del ML (figura 10 del informe) */
+#aporte .aporte-fig{margin:0;background:var(--card);border:1px solid var(--ln);border-radius:4px;overflow:hidden;cursor:zoom-in;transition:.3s}
+#aporte .aporte-fig:hover{border-color:var(--ink);box-shadow:0 14px 34px rgba(0,0,0,.07)}
+#aporte .aporte-fig img{width:100%;max-height:62vh;object-fit:contain;background:#fff;padding:.8em;display:block}
+#aporte .aporte-fig figcaption{padding:.75em 1.1em;border-top:1px solid var(--ln);font-size:.78em;color:var(--mu)}
+#aporte .aporte-fig figcaption strong{color:var(--ink);font-weight:500}

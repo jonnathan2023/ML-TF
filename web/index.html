@@ -20,6 +20,7 @@
     <li><a href="#metodo">Metodología</a></li>
     <li><a href="#resultados">Evaluación</a></li>
     <li><a href="#simulador">Despliegue</a></li>
+    <li><a href="#aporte">Aporte ML</a></li>
   </ul>
 </nav>
 
@@ -434,6 +435,24 @@
       <p class="mu" style="font-size:.75em;margin-top:.8em">Espera p95 (fijo → ML): <span id="kpi-p95"></span></p>
     </div>
     <p class="aviso" id="estado-datos"></p>
+  </section>
+
+  <!-- 7 · APORTE DEL ML -->
+  <section id="aporte">
+    <p class="ey rv">06 · Aporte del Machine Learning</p>
+    <h2 class="rv d1">¿Cuánto ahorra la regla y cuánto el <em>Machine Learning</em>?</h2>
+    <p class="lead rv d2" style="margin-bottom:1.6em">Separamos el beneficio en dos capas: lo que se gana solo con cambiar el ciclo fijo de 90 s por la regla adaptativa (sin ML), y lo que se suma al predecir la carga 15 minutos antes con <span class="m-ctrl">Random Forest</span>, con los mismos sensores y sin invertir en hardware.</p>
+    <figure class="aporte-fig rv d2" data-zoom="img/aporte_ml_vs_regla.png">
+      <img src="img/aporte_ml_vs_regla.png" alt="Barras apiladas del beneficio: regla adaptativa sola frente al aporte del Machine Learning (Random Forest)">
+      <figcaption><strong>Figura 10 del informe:</strong> (A) beneficio diario por escenario en barras apiladas, regla adaptativa sola frente al aporte del ML; (B) descomposición del ahorro anual. Haz clic para ampliar.</figcaption>
+    </figure>
+    <div class="destacados rv d3" style="margin-top:1.6em">
+      <div class="card"><b class="n">S/ 412,398</b><div class="k">al año gracias a la regla adaptativa sola (61.1 % del beneficio)</div></div>
+      <div class="card acc"><b class="n">S/ 263,103</b><div class="k">al año que aporta solo el ML con Random Forest (38.9 %)</div></div>
+      <div class="card acc"><b class="n">48.8 %</b><div class="k">del ahorro de CO₂ y combustible viene del ML (95.6 t de CO₂ al año)</div></div>
+      <div class="card"><b class="n">S/ 675,501</b><div class="k">beneficio total al año en un solo cruce (Random Forest vs. tiempo fijo)</div></div>
+    </div>
+    <p class="mu rv" style="font-size:.75em">Valores anuales (365 días) de la Tabla 10 del informe. En los días más cargados el ML pesa más: aporta el 61.2 % del beneficio en Demanda Alta y el 47.3 % en Evento Masivo.</p>
   </section>
 </main>
 
